@@ -9,9 +9,15 @@ import {
   ITEMS,
   ITEM_IDS,
   MAX_TRAITS,
+  ACTIVITIES,
   MOODLETS,
   SKILL_IDS,
   TRAITS,
+  TREASURES,
+  TREASURE_SETS,
+  TRICKS,
+  rollTreasure,
+  setComplete,
   bondTier,
   combineMods,
   isWearable,
@@ -30,6 +36,10 @@ import {
   type Stage,
   type TraitId,
   type WishKind,
+  type ActivityId,
+  type SetId,
+  type TreasureId,
+  type TrickId,
 } from './content';
 
 export type StatKey = 'hunger' | 'fun' | 'energy' | 'hygiene' | 'social' | 'bladder';
@@ -124,6 +134,9 @@ export interface Counters {
   gamesPlayed: number;
   wishes: number;
   interactions: number;
+  treasures: number;
+  photos: number;
+  tricks: number;
 }
 
 export type DiaryKind =
@@ -139,7 +152,10 @@ export type DiaryKind =
   | 'skill'
   | 'box'
   | 'bird'
-  | 'accident';
+  | 'accident'
+  | 'treasure'
+  | 'set'
+  | 'trick';
 
 export interface DiaryEntry {
   at: number;
@@ -158,7 +174,7 @@ export interface Room {
 }
 
 export interface GameState {
-  version: 3;
+  version: 4;
   cat: Cat | null;
   coins: number;
   owned: ItemId[];
@@ -172,6 +188,9 @@ export interface GameState {
   wishes: Wish[];
   nextWishAt: number;
   wishSeq: number;
+  collection: Partial<Record<TreasureId, number>>;
+  album: Partial<Record<Mood, number>>;
+  tricks: Partial<Record<TrickId, number>>;
   lastTick: number;
 }
 
@@ -186,7 +205,9 @@ export type DeniedReason =
   | 'alreadyOwned'
   | 'locked'
   | 'grumpy'
-  | 'clean';
+  | 'clean'
+  | 'again'
+  | 'notLearned';
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; coins: number }
@@ -210,7 +231,14 @@ export type GameEvent =
   | { type: 'litter' }
   | { type: 'accident' }
   | { type: 'bird' }
-  | { type: 'box' };
+  | { type: 'box' }
+  | { type: 'treasure'; id: TreasureId; isNew: boolean }
+  | { type: 'setComplete'; set: SetId; reward: number }
+  | { type: 'photo'; mood: Mood; isNew: boolean }
+  | { type: 'trickPractice'; trick: TrickId; progress: number; success: boolean }
+  | { type: 'trickLearned'; trick: TrickId }
+  | { type: 'trick'; trick: TrickId; coins: number }
+  | { type: 'activity'; id: ActivityId };
 
 export interface ActionResult {
   state: GameState;
@@ -237,6 +265,7 @@ export const PET_METER_STEP = 12;
 export const PET_TOLERANCE = 60;
 export const GIFT_CHANCE_PER_MIN = 0.02;
 export const EVENT_CHANCE_PER_MIN = 0.03;
+export const TREASURE_CHANCE_PER_MIN = 0.015;
 export const LITTER_FULL = 5;
 export const MAX_WISHES = 3;
 export const DIARY_LIMIT = 80;
@@ -255,7 +284,7 @@ export const dayKey = (now: number): string => {
 
 export function createInitialState(now: number): GameState {
   return {
-    version: 3,
+    version: 4,
     cat: null,
     coins: STARTING_COINS,
     owned: [],
@@ -274,6 +303,9 @@ export function createInitialState(now: number): GameState {
       gamesPlayed: 0,
       wishes: 0,
       interactions: 0,
+      treasures: 0,
+      photos: 0,
+      tricks: 0,
     },
     plays: { mouseHunt: 0, fishRain: 0, memory: 0 },
     best: { mouseHunt: 0, fishRain: 0, memory: 0 },
@@ -282,6 +314,9 @@ export function createInitialState(now: number): GameState {
     wishes: [],
     nextWishAt: now + MIN,
     wishSeq: 0,
+    collection: {},
+    album: {},
+    tricks: {},
     lastTick: now,
   };
 }
@@ -403,7 +438,8 @@ export const moodXpFactor = (level: MoodLevel): number => 0.5 + MOOD_LEVELS.inde
 
 export const stage = (cat: Cat): Stage => stageOf(cat.level);
 
-export const isOwned = (state: GameState, id: ItemId): boolean => ITEMS[id].price === 0 || state.owned.includes(id);
+export const isOwned = (state: GameState, id: ItemId): boolean =>
+  (ITEMS[id].price === 0 && !ITEMS[id].unlock) || state.owned.includes(id);
 
 function diary(s: GameState, kind: DiaryKind, data: DiaryEntry['data'], at: number): void {
   s.diary.push({ at, kind, data });
@@ -415,6 +451,29 @@ function addMoodlet(s: Draft, events: GameEvent[], id: MoodletId, now: number): 
   s.cat.moodlets = s.cat.moodlets.filter((m) => m.id !== id && m.until > now);
   s.cat.moodlets.push({ id, until: now + minutes * MIN });
   events.push({ type: 'moodlet', id });
+}
+
+/** The cat found something. Duplicates count; a completed set unlocks its decor. */
+function findTreasure(s: Draft, events: GameEvent[], rng: Rng, now: number): void {
+  const id = rollTreasure(rng);
+  const isNew = !(s.collection[id] ?? 0);
+  const set = TREASURES[id].set;
+  const wasComplete = setComplete(s, set);
+  s.collection[id] = (s.collection[id] ?? 0) + 1;
+  s.counters.treasures += 1;
+  events.push({ type: 'treasure', id, isNew });
+  if (isNew) {
+    addMoodlet(s, events, 'treasure', now);
+    diary(s, 'treasure', { id }, now);
+  } else s.coins += 3;
+  if (!wasComplete && setComplete(s, set)) {
+    const { reward, decor } = TREASURE_SETS[set];
+    s.coins += reward;
+    if (!s.owned.includes(decor)) s.owned.push(decor);
+    if (!s.room.furniture.includes(decor)) s.room.furniture.push(decor);
+    events.push({ type: 'setComplete', set, reward });
+    diary(s, 'set', { set }, now);
+  }
 }
 
 function addXp(s: Draft, events: GameEvent[], amount: number, now: number): void {
@@ -621,6 +680,7 @@ export function tick(state: GameState, now: number, rng: Rng = Math.random): Act
       draft.counters.gifts += 1;
       events.push({ type: 'gift', coins });
       diary(draft, 'gift', { coins }, now);
+      findTreasure(draft, events, rng, now);
     }
     // Life happens: a bird at the window, a delivery box.
     if (rng() < 1 - (1 - EVENT_CHANCE_PER_MIN) ** minutes) {
@@ -636,7 +696,12 @@ export function tick(state: GameState, now: number, rng: Rng = Math.random): Act
         addMoodlet(draft, events, 'boxFort', now);
         events.push({ type: 'box' });
         diary(draft, 'box', {}, now);
+        findTreasure(draft, events, rng, now);
       }
+    }
+    // Curious paws: sometimes the cat digs something up on its own.
+    if (cat.fun >= 30 && rng() < 1 - (1 - TREASURE_CHANCE_PER_MIN * (cat.traits.includes('curious') ? 1.6 : 1)) ** minutes) {
+      findTreasure(draft, events, rng, now);
     }
   }
 
@@ -758,6 +823,11 @@ export function interact(state: GameState, id: InteractionId, now: number, rng: 
       cat[k] = clamp(cat[k] + v * boost);
     }
     if (id === 'yarn') cat.feelings.boredom = clamp(cat.feelings.boredom - 30);
+    if (id === 'laser') {
+      cat.feelings.boredom = clamp(cat.feelings.boredom - 20);
+      cat.feelings.excitement = clamp(cat.feelings.excitement + 25);
+      if (!cat.moodlets.some((m) => m.id === 'redDot' && m.until > now)) addMoodlet(s, events, 'redDot', now);
+    }
     events.push({ type: 'interact', id });
     addBond(s, events, it.bond, now);
     addSkill(s, events, 'charm', 2, now);
@@ -820,7 +890,7 @@ export interface GameResult {
 export const gameCoins = (cat: Cat, game: GameId, score: number): number =>
   Math.round(Math.max(0, Math.floor(score)) * (1 + skillLevel(cat.skills[GAME_SKILL[game]]) * 0.05));
 
-export function finishGame(state: GameState, game: GameId, result: GameResult, now: number): ActionResult {
+export function finishGame(state: GameState, game: GameId, result: GameResult, now: number, rng: Rng = Math.random): ActionResult {
   return act(state, now, (s, events) => {
     const score = Math.max(0, Math.floor(result.score));
     const mods = modsOf(s);
@@ -852,6 +922,7 @@ export function finishGame(state: GameState, game: GameId, result: GameResult, n
     addXp(s, events, 5 + score, now);
     grantWishes(s, events, { kind: 'play', target: game }, now);
     grantWishes(s, events, { kind: 'score', target: game, n: score }, now);
+    if (score >= 15 && rng() < 0.3) findTreasure(s, events, rng, now);
   });
 }
 
@@ -859,7 +930,7 @@ export function buy(state: GameState, id: ItemId, now: number): ActionResult {
   return act(state, now, (s, events) => {
     const item = ITEMS[id];
     if (isOwned(s, id)) return 'alreadyOwned';
-    if (s.cat.level < item.level) return 'locked';
+    if (item.unlock || s.cat.level < item.level) return 'locked';
     if (s.coins < item.price) return 'noCoins';
     s.coins -= item.price;
     s.owned.push(id);
@@ -900,6 +971,77 @@ export const isInUse = (state: GameState, id: ItemId): boolean => {
   return state.cat?.outfit[kind] === id;
 };
 
+/** Snap a photo. Each mood you catch on camera fills a page of the album. */
+export function takePhoto(state: GameState, now: number): ActionResult {
+  return act(state, now, (s, events) => {
+    const mood = moodOf(s.cat);
+    const isNew = !s.album[mood];
+    s.album[mood] = now;
+    s.counters.photos += 1;
+    events.push({ type: 'photo', mood, isNew });
+    if (isNew) addXp(s, events, 6, now);
+  });
+}
+
+export const trickLearned = (state: GameState, id: TrickId): boolean => (state.tricks[id] ?? 0) >= 100;
+
+export function practiceTrick(state: GameState, id: TrickId, now: number, rng: Rng = Math.random): ActionResult {
+  return act(state, now, (s, events) => {
+    const trick = TRICKS[id];
+    if (s.cat.asleep) return 'asleep';
+    if (s.cat.level < trick.level) return 'locked';
+    if (s.cat.energy < 6) return 'tooTired';
+    if (s.cat.feelings.annoyance >= 50) return 'grumpy';
+    if (trickLearned(s, id)) return 'alreadyOwned';
+    s.cat.energy = clamp(s.cat.energy - 3);
+    s.cat.feelings.petMeter = clamp(s.cat.feelings.petMeter + 6);
+    const charm = skillLevel(s.cat.skills.charm);
+    const success = rng() < 0.45 + charm * 0.04 + s.cat.bond / 250;
+    const gain = success ? Math.round(34 / trick.difficulty) : Math.round(8 / trick.difficulty);
+    const progress = Math.min(100, (s.tricks[id] ?? 0) + gain);
+    s.tricks[id] = progress;
+    s.cat.fun = clamp(s.cat.fun + (success ? 4 : -1));
+    events.push({ type: 'trickPractice', trick: id, progress, success });
+    addSkill(s, events, 'charm', success ? 2 : 1, now);
+    if (progress >= 100) {
+      events.push({ type: 'trickLearned', trick: id });
+      diary(s, 'trick', { trick: id }, now);
+      addXp(s, events, 15, now);
+    }
+  });
+}
+
+export function performTrick(state: GameState, id: TrickId, now: number): ActionResult {
+  return act(state, now, (s, events) => {
+    if (s.cat.asleep) return 'asleep';
+    if (!trickLearned(s, id)) return 'notLearned';
+    if (overload(s, events, 10, now)) return;
+    const coins = 4 + skillLevel(s.cat.skills.charm) + Math.round(TRICKS[id].difficulty * 2);
+    s.coins += coins;
+    s.cat.fun = clamp(s.cat.fun + 5);
+    s.cat.social = clamp(s.cat.social + 6);
+    s.counters.tricks += 1;
+    addMoodlet(s, events, 'showOff', now);
+    events.push({ type: 'trick', trick: id, coins });
+    addBond(s, events, 0.6, now);
+    addXp(s, events, 3, now);
+  });
+}
+
+/** The cat does something with an object in the room. Each activity has a cooldown (its moodlet). */
+export function doActivity(state: GameState, id: ActivityId, now: number): ActionResult {
+  return act(state, now, (s, events) => {
+    const a = ACTIVITIES[id];
+    if (s.cat.asleep) return 'asleep';
+    if (s.cat.moodlets.some((m) => m.id === a.moodlet && m.until > now)) return 'again';
+    if (id === 'box' && s.room.boxUntil <= now) return 'notOwned';
+    for (const [k, v] of Object.entries(a.effects) as [StatKey, number][]) s.cat[k] = clamp(s.cat[k] + v);
+    s.cat.feelings.boredom = clamp(s.cat.feelings.boredom - 15);
+    addMoodlet(s, events, a.moodlet, now);
+    events.push({ type: 'activity', id });
+  });
+}
+
 /** Daily treat: grows with the streak of consecutive days, capped at a week. */
 export function claimDaily(state: GameState, now: number): ActionResult {
   return act(state, now, (s, events) => {
@@ -920,7 +1062,7 @@ export function claimDaily(state: GameState, now: number): ActionResult {
 export function migrate(raw: unknown): GameState | null {
   if (!raw || typeof raw !== 'object') return null;
   const v = raw as Record<string, unknown>;
-  if (typeof v.lastTick !== 'number' || typeof v.coins !== 'number' || ![1, 2, 3].includes(v.version as number)) return null;
+  if (typeof v.lastTick !== 'number' || typeof v.coins !== 'number' || ![1, 2, 3, 4].includes(v.version as number)) return null;
   const base = createInitialState(v.lastTick);
   base.coins = v.coins;
   base.owned = (Array.isArray(v.owned) ? v.owned : []).filter((id): id is ItemId => typeof id === 'string' && id in ITEMS);
@@ -934,7 +1076,12 @@ export function migrate(raw: unknown): GameState | null {
   Object.assign(base.daily, obj(v.daily));
   Object.assign(base.room, obj(v.room));
   if (Array.isArray(v.diary)) base.diary = v.diary as DiaryEntry[];
-  if (v.version === 3) {
+  if ((v.version as number) >= 4) {
+    base.collection = obj(v.collection) as GameState['collection'];
+    base.album = obj(v.album) as GameState['album'];
+    base.tricks = obj(v.tricks) as GameState['tricks'];
+  }
+  if ((v.version as number) >= 3) {
     if (Array.isArray(v.wishes)) base.wishes = v.wishes as Wish[];
     if (typeof v.nextWishAt === 'number') base.nextWishAt = v.nextWishAt;
     if (typeof v.wishSeq === 'number') base.wishSeq = v.wishSeq;

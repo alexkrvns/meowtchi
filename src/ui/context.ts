@@ -1,6 +1,6 @@
 import type { ActionResult, GameId, GameState } from '../game/state';
 
-export type SheetKind = 'food' | 'play' | 'care' | 'shop' | 'more' | 'awards' | 'diary' | 'profile' | 'status';
+export type SheetKind = 'food' | 'play' | 'care' | 'shop' | 'more' | 'awards' | 'diary' | 'profile' | 'status' | 'collections' | 'tricks';
 
 /** What UI modules can do with the running app. */
 export interface AppCtx {
@@ -12,6 +12,7 @@ export interface AppCtx {
   startGame(id: GameId): void;
   react(face: 'purr' | 'hiss' | 'eat', ms: number): void;
   goTo(spot: 'bowl' | 'litter' | 'window' | 'box' | 'bed', stay?: number): void;
+  performTrick(trick: import('../game/content').TrickId): void;
   catCenter(): { x: number; y: number };
   now(): number;
 }

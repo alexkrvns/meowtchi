@@ -6,9 +6,16 @@ import {
   FOOD_IDS,
   GAME_SKILL,
   ITEMS,
+  SET_IDS,
   TRAITS,
+  TREASURES,
+  TREASURE_SETS,
+  TRICKS,
+  TRICK_IDS,
   itemsOfKind,
+  setComplete,
   stageOf,
+  treasuresOf,
   type ItemId,
   type ItemKind,
 } from '../game/content';
@@ -20,7 +27,11 @@ import {
   feed,
   isInUse,
   isOwned,
+  performTrick,
+  practiceTrick,
   toggleSleep,
+  trickLearned,
+  type Mood,
   useItem,
   wash,
   type DiaryEntry,
@@ -65,6 +76,10 @@ export function buildSheet(kind: SheetKind, ctx: AppCtx): SheetView {
       return { title: name, body: profileSheet(ctx) };
     case 'status':
       return { title: t('status.title', { name }), body: statusSheet(ctx) };
+    case 'collections':
+      return { title: t('collection.title'), body: collectionsSheet(ctx) };
+    case 'tricks':
+      return { title: t('tricks.title'), body: tricksSheet(ctx) };
   }
 }
 
@@ -224,7 +239,7 @@ function shopSheet(ctx: AppCtx): HTMLElement {
     const item = ITEMS[id];
     const owned = isOwned(state, id);
     const inUse = isInUse(state, id);
-    const locked = !owned && level < item.level;
+    const locked = !owned && (level < item.level || !!item.unlock);
     let label: string;
     if (!owned) label = t('shop.buy');
     else if (item.kind === 'wallpaper') label = inUse ? t('shop.inUse') : t('shop.use');
@@ -241,7 +256,9 @@ function shopSheet(ctx: AppCtx): HTMLElement {
         h(
           'div',
           { class: 'shop-foot' },
-          locked
+          !owned && item.unlock
+            ? h('span', { class: 'badge', html: `${icon('lock')}${t('shop.collect', { set: t(`set.${item.unlock}`) })}` })
+            : locked
             ? h('span', { class: 'badge', html: `${icon('lock')}${t('lvl', { level: item.level })}` })
             : owned
               ? h('span', { class: 'badge owned', html: icon('check') })
@@ -285,6 +302,8 @@ function moreSheet(ctx: AppCtx): HTMLElement {
     'div',
     { class: 'care-list' },
     item('paw', t('action.profile'), `${t(`stage.${stageOf(ctx.state.cat?.level ?? 1)}`)} · ${t('lvl', { level: ctx.state.cat?.level ?? 1 })}`, 'profile', 'coral'),
+    item('gift', t('action.collections'), `${Object.keys(ctx.state.collection).length}/24 · 📸 ${Object.keys(ctx.state.album).length}/11`, 'collections', 'mint'),
+    item('star', t('action.tricks'), `${TRICK_IDS.filter((id) => trickLearned(ctx.state, id)).length}/${TRICK_IDS.length} ${t('tricks.learned').toLowerCase()}`, 'tricks', 'sky'),
     item('trophy', t('action.awards'), t('awards.progress', { done, total: ACHIEVEMENT_IDS.length }), 'awards', 'gold'),
     item('book', t('action.diary'), `${ctx.state.diary.length} ✎`, 'diary', 'violet'),
   );
@@ -324,6 +343,9 @@ export function diaryText(e: DiaryEntry): string {
   if (e.kind === 'favorite') params.food = tk(`food.${d.food}`).toLowerCase();
   if (e.kind === 'grewUp') params.stage = tk(`stage.${d.stage}`).toLowerCase();
   if (e.kind === 'skill') params.skill = tk(`skill.${d.skill}`).toLowerCase();
+  if (e.kind === 'treasure') params.item = tk(`tr.${d.id}`).toLowerCase();
+  if (e.kind === 'set') params.set = tk(`set.${d.set}`).toLowerCase();
+  if (e.kind === 'trick') params.trick = tk(`trick.${d.trick}`).toLowerCase();
   return tk(`diary.${e.kind}`, params);
 }
 
@@ -341,6 +363,9 @@ const DIARY_ICON: Record<DiaryEntry['kind'], string> = {
   box: '📦',
   bird: '🐦',
   accident: '😳',
+  treasure: '💎',
+  set: '🗃️',
+  trick: '🎪',
 };
 
 function diarySheet(state: GameState): HTMLElement {
@@ -454,3 +479,116 @@ function profileSheet(ctx: AppCtx): HTMLElement {
   );
 }
 
+
+const MOODS: Mood[] = ['happy', 'loving', 'content', 'excited', 'bored', 'sad', 'hungry', 'dirty', 'tired', 'grumpy', 'sleeping'];
+let collectionTab: 'treasures' | 'album' = 'treasures';
+
+function collectionsSheet(ctx: AppCtx): HTMLElement {
+  const s = ctx.state;
+  const tabs = h(
+    'div',
+    { class: 'tabs' },
+    ...(['treasures', 'album'] as const).map((tab) =>
+      h('button', { class: `tab ${tab === collectionTab ? 'active' : ''}`, onclick: () => { collectionTab = tab; ctx.openSheet('collections'); } }, t(`collection.${tab}`)),
+    ),
+  );
+  if (collectionTab === 'album') {
+    const fmt = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' });
+    const done = MOODS.filter((m) => s.album[m]).length;
+    return h(
+      'div',
+      null,
+      tabs,
+      h('p', { class: 'hint left' }, t('collection.albumHint', { name: s.cat?.name ?? '' })),
+      h('div', { class: 'progress' }, h('span', { style: { width: `${(done / MOODS.length) * 100}%` } })),
+      h(
+        'div',
+        { class: 'album' },
+        ...MOODS.map((mood, i) => {
+          const at = s.album[mood];
+          return h(
+            'figure',
+            { class: `polaroid ${at ? 'got' : ''}`, style: { '--tilt': `${((i * 37) % 7) - 3}deg` } },
+            h('div', { class: 'polaroid-img', html: at && s.cat ? catSvg(s.cat, mood, { className: 'mini' }) : '<span>?</span>' }),
+            h('figcaption', null, t(`mood.${mood}`), at ? h('small', null, fmt.format(at)) : null),
+          );
+        }),
+      ),
+    );
+  }
+  return h(
+    'div',
+    null,
+    tabs,
+    h('p', { class: 'hint left' }, t('collection.howto')),
+    ...SET_IDS.map((set) => {
+      const ids = treasuresOf(set);
+      const found = ids.filter((id) => (s.collection[id] ?? 0) > 0).length;
+      const complete = setComplete(s, set);
+      const decor = TREASURE_SETS[set].decor;
+      return h(
+        'section',
+        { class: `card set ${complete ? 'complete' : ''}` },
+        h(
+          'header',
+          { class: 'set-head' },
+          h('span', { class: 'set-emoji' }, TREASURE_SETS[set].emoji),
+          h('span', { class: 'set-title' }, h('strong', null, t(`set.${set}`)), h('small', null, t('collection.progress', { done: found, total: ids.length }))),
+          h('span', { class: 'set-reward', title: tk(`item.${decor}`) }, ITEMS[decor].emoji),
+        ),
+        h(
+          'div',
+          { class: 'slots' },
+          ...ids.map((id) => {
+            const n = s.collection[id] ?? 0;
+            const tr = TREASURES[id];
+            return h(
+              'div',
+              { class: `slot r-${tr.rarity} ${n ? 'got' : ''}`, title: n ? `${tk(`tr.${id}`)} · ${t(`rarity.${tr.rarity}`)}` : t(`rarity.${tr.rarity}`) },
+              h('span', { class: 'slot-emoji' }, tr.emoji),
+              h('span', { class: 'slot-name' }, n ? tk(`tr.${id}`) : t('collection.unknown')),
+              n > 1 ? h('span', { class: 'slot-count' }, `×${n}`) : null,
+            );
+          }),
+        ),
+        h('p', { class: 'set-foot' }, complete ? `✅ ${t('collection.done', { item: tk(`item.${decor}`) })}` : `${ITEMS[decor].emoji} ${t('collection.reward', { item: tk(`item.${decor}`) })} · +${TREASURE_SETS[set].reward}`),
+      );
+    }),
+  );
+}
+
+function tricksSheet(ctx: AppCtx): HTMLElement {
+  const s = ctx.state;
+  const level = s.cat?.level ?? 1;
+  return h(
+    'div',
+    null,
+    h('p', { class: 'hint left' }, t('tricks.hint')),
+    h(
+      'div',
+      { class: 'trick-list' },
+      ...TRICK_IDS.map((id) => {
+        const tr = TRICKS[id];
+        const progress = s.tricks[id] ?? 0;
+        const learned = progress >= 100;
+        const locked = level < tr.level;
+        return h(
+          'div',
+          { class: `card trick-row ${learned ? 'learned' : ''} ${locked ? 'locked' : ''}` },
+          h('span', { class: 'trick-emoji' }, tr.emoji),
+          h(
+            'span',
+            { class: 'trick-info' },
+            h('strong', null, tk(`trick.${id}`)),
+            locked
+              ? h('small', { class: 'badge', html: `${icon('lock')}${t('lvl', { level: tr.level })}` })
+              : h('span', { class: 'trick-bar' }, h('span', { style: { width: `${progress}%` } })),
+          ),
+          learned
+            ? h('button', { class: 'btn small primary', onclick: () => { if (ctx.dispatch(performTrick(ctx.state, id, ctx.now()))) ctx.performTrick(id); } }, t('tricks.perform'))
+            : h('button', { class: 'btn small soft', disabled: locked, onclick: () => { ctx.dispatch(practiceTrick(ctx.state, id, ctx.now())); } }, t('tricks.practice')),
+        );
+      }),
+    ),
+  );
+}

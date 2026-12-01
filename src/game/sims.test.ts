@@ -189,3 +189,70 @@ describe('life events', () => {
     expect(moodletsOf(r.state, T0 + 10 * MIN).map((m) => m.id)).toContain('wellRested');
   });
 });
+
+describe('collections, photos, tricks and activities', () => {
+  it('rolls treasures by rarity weight', async () => {
+    const { rollTreasure, TREASURES } = await import('./content');
+    const counts = { common: 0, rare: 0, legendary: 0 };
+    let seed = 1;
+    const rng = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 4000; i++) counts[TREASURES[rollTreasure(rng)].rarity]++;
+    expect(counts.common).toBeGreaterThan(counts.rare);
+    expect(counts.rare).toBeGreaterThan(counts.legendary);
+    expect(counts.legendary).toBeGreaterThan(0);
+  });
+
+  it('finds treasures while exploring and completing a set unlocks decor', async () => {
+    const { treasuresOf } = await import('./content');
+    const s = game();
+    for (const id of treasuresOf('nature').slice(1)) s.collection[id] = 1;
+    // force: event roll fails, treasure roll succeeds and picks the missing "leaf"
+    const rolls = [0.99, 0, 0.27];
+    const r = tick(s, T0 + MIN, () => rolls.shift() ?? 0.999);
+    const found = r.events.find((e) => e.type === 'treasure');
+    expect(found).toBeDefined();
+    if (r.state.collection.leaf) {
+      expect(r.events.some((e) => e.type === 'setComplete')).toBe(true);
+      expect(r.state.owned).toContain('terrarium');
+      expect(r.state.room.furniture).toContain('terrarium');
+    }
+  });
+
+  it('collection decor cannot be bought', () => {
+    expect(buy({ ...game(), coins: 999 }, 'disco', T0).events[0]).toMatchObject({ reason: 'locked' });
+  });
+
+  it('photos fill the mood album once per mood', async () => {
+    const { takePhoto } = await import('./state');
+    const first = takePhoto(game(), T0);
+    expect(first.events[0]).toMatchObject({ type: 'photo', isNew: true });
+    const again = takePhoto(first.state, T0 + 1);
+    expect(again.events[0]).toMatchObject({ type: 'photo', isNew: false });
+    expect(Object.keys(again.state.album)).toHaveLength(1);
+  });
+
+  it('practice teaches tricks, learned tricks pay when performed', async () => {
+    const { practiceTrick, performTrick } = await import('./state');
+    let s = withCat(game(), { energy: 100 });
+    expect(performTrick(s, 'spin', T0).events[0]).toMatchObject({ reason: 'notLearned' });
+    let learned = false;
+    for (let i = 0; i < 6 && !learned; i++) {
+      const r = practiceTrick(withCat(s, { energy: 100, feelings: { ...s.cat!.feelings, petMeter: 0 } }), 'spin', T0, always);
+      s = r.state;
+      learned = r.events.some((e) => e.type === 'trickLearned');
+    }
+    expect(learned).toBe(true);
+    const shown = performTrick(s, 'spin', T0);
+    expect(shown.events.some((e) => e.type === 'trick')).toBe(true);
+    expect(shown.state.coins).toBeGreaterThan(s.coins);
+    expect(practiceTrick(game(), 'dance', T0).events[0]).toMatchObject({ reason: 'locked' });
+  });
+
+  it('room activities give moodlets with a cooldown', async () => {
+    const { doActivity } = await import('./state');
+    const r = doActivity(game(), 'sunbeam', T0);
+    expect(r.events).toContainEqual({ type: 'activity', id: 'sunbeam' });
+    expect(doActivity(r.state, 'sunbeam', T0 + 1000).events[0]).toMatchObject({ reason: 'again' });
+    expect(doActivity(game(), 'box', T0).events[0]).toMatchObject({ reason: 'notOwned' });
+  });
+});

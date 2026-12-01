@@ -106,6 +106,7 @@ export const INTERACTIONS = {
   brush: { emoji: '🪮', effects: { hygiene: 15, social: 6 }, bond: 0.5, meter: 10 },
   treat: { emoji: '🍪', price: 5, effects: { hunger: 8, fun: 8 }, bond: 1, meter: 0 },
   bellyRub: { emoji: '🤲', effects: { fun: 10, social: 12 }, bond: 1.5, meter: 14 },
+  laser: { emoji: '🔴', needEnergy: 10, effects: { fun: 6, energy: -3, social: 2 }, bond: 0.2, meter: 0 },
 } satisfies Record<string, Interaction>;
 
 export type InteractionId = keyof typeof INTERACTIONS;
@@ -136,6 +137,17 @@ export const MOODLETS = {
   bellyRub: { emoji: '🥰', value: 15, minutes: 30 },
   betrayed: { emoji: '😤', value: -10, minutes: 15 },
   accident: { emoji: '😳', value: -15, minutes: 30 },
+  windowWatch: { emoji: '🪟', value: 6, minutes: 20 },
+  fishTV: { emoji: '📺', value: 8, minutes: 30 },
+  treeTop: { emoji: '🏰', value: 10, minutes: 30 },
+  sunbath: { emoji: '☀️', value: 10, minutes: 40 },
+  biscuits: { emoji: '🥖', value: 8, minutes: 30 },
+  plantNibble: { emoji: '🌱', value: 4, minutes: 20 },
+  chaos: { emoji: '😈', value: 6, minutes: 20 },
+  showOff: { emoji: '🌟', value: 10, minutes: 30 },
+  redDot: { emoji: '🔴', value: 12, minutes: 20 },
+  treasure: { emoji: '💎', value: 8, minutes: 30 },
+  napped: { emoji: '🛏️', value: 6, minutes: 30 },
   // derived
   starving: { emoji: '🍽️', value: -20 },
   exhausted: { emoji: '🥱', value: -15 },
@@ -186,6 +198,8 @@ export interface Item {
   level: number;
   emoji: string;
   mods?: ModPatch;
+  /** Not for sale: unlocked by completing a treasure set. */
+  unlock?: SetId;
 }
 
 const ITEM_DATA = {
@@ -212,6 +226,10 @@ const ITEM_DATA = {
   lamp: { kind: 'furniture', price: 80, level: 2, emoji: '💡', mods: { decay: { energy: 0.9 } } },
   tree: { kind: 'furniture', price: 160, level: 3, emoji: '🌳', mods: { decay: { fun: 0.85 } } },
   fishbowl: { kind: 'furniture', price: 120, level: 4, emoji: '🐠', mods: { boredom: 0.6, decay: { social: 0.85 } } },
+  disco: { kind: 'furniture', price: 0, level: 1, emoji: '🪩', unlock: 'shiny', mods: { decay: { fun: 0.85 } } },
+  terrarium: { kind: 'furniture', price: 0, level: 1, emoji: '🌵', unlock: 'nature', mods: { decay: { hygiene: 0.9 } } },
+  toybasket: { kind: 'furniture', price: 0, level: 1, emoji: '🧺', unlock: 'toys', mods: { boredom: 0.7 } },
+  crystal: { kind: 'furniture', price: 0, level: 1, emoji: '🔮', unlock: 'mystery', mods: { xp: 1.1 } },
 } satisfies Record<string, Item>;
 
 export type ItemId = keyof typeof ITEM_DATA;
@@ -265,6 +283,10 @@ export const ACHIEVEMENTS = {
   soulmate: { emoji: '💞', reward: 80, check: (s) => (s.cat?.bond ?? 0) >= 85 },
   grownUp: { emoji: '🐈', reward: 50, check: (s) => (s.cat?.level ?? 0) >= 6 },
   streak: { emoji: '📅', reward: 50, check: (s) => s.daily.streak >= 7 },
+  explorer: { emoji: '🧭', reward: 30, check: (s) => s.counters.treasures >= 10 },
+  collector: { emoji: '🗃️', reward: 60, check: (s) => SET_IDS.some((id) => setComplete(s, id)) },
+  paparazzi: { emoji: '📸', reward: 80, check: (s) => Object.keys(s.album).length >= 11 },
+  trickster: { emoji: '🎪', reward: 50, check: (s) => Object.values(s.tricks).filter((p) => (p ?? 0) >= 100).length >= 3 },
   level10: { emoji: '🌟', reward: 120, check: (s) => (s.cat?.level ?? 0) >= 10 },
   perfect: {
     emoji: '🌈',
@@ -275,3 +297,106 @@ export const ACHIEVEMENTS = {
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;
 export const ACHIEVEMENT_IDS = Object.keys(ACHIEVEMENTS) as AchievementId[];
+
+// ---------- Collections ----------
+
+export type SetId = 'shiny' | 'nature' | 'toys' | 'mystery';
+export const SET_IDS: readonly SetId[] = ['shiny', 'nature', 'toys', 'mystery'];
+export type Rarity = 'common' | 'rare' | 'legendary';
+export const RARITY_WEIGHT: Record<Rarity, number> = { common: 60, rare: 28, legendary: 8 };
+
+export const TREASURE_SETS: Record<SetId, { emoji: string; reward: number; decor: ItemId }> = {
+  shiny: { emoji: '✨', reward: 120, decor: 'disco' },
+  nature: { emoji: '🍃', reward: 120, decor: 'terrarium' },
+  toys: { emoji: '🧸', reward: 120, decor: 'toybasket' },
+  mystery: { emoji: '🔮', reward: 200, decor: 'crystal' },
+};
+
+export interface Treasure {
+  set: SetId;
+  emoji: string;
+  rarity: Rarity;
+}
+
+export const TREASURES = {
+  key: { set: 'shiny', emoji: '🔑', rarity: 'common' },
+  bellToy: { set: 'shiny', emoji: '🔔', rarity: 'common' },
+  paperclip: { set: 'shiny', emoji: '📎', rarity: 'common' },
+  luckyCoin: { set: 'shiny', emoji: '🪙', rarity: 'rare' },
+  ring: { set: 'shiny', emoji: '💍', rarity: 'rare' },
+  gem: { set: 'shiny', emoji: '💎', rarity: 'legendary' },
+  leaf: { set: 'nature', emoji: '🍂', rarity: 'common' },
+  acorn: { set: 'nature', emoji: '🌰', rarity: 'common' },
+  pebble: { set: 'nature', emoji: '🪨', rarity: 'common' },
+  shell: { set: 'nature', emoji: '🐚', rarity: 'rare' },
+  feather: { set: 'nature', emoji: '🪶', rarity: 'rare' },
+  clover: { set: 'nature', emoji: '🍀', rarity: 'legendary' },
+  sock: { set: 'toys', emoji: '🧦', rarity: 'common' },
+  die: { set: 'toys', emoji: '🎲', rarity: 'common' },
+  puzzle: { set: 'toys', emoji: '🧩', rarity: 'common' },
+  yoyo: { set: 'toys', emoji: '🪀', rarity: 'rare' },
+  duck: { set: 'toys', emoji: '🦆', rarity: 'rare' },
+  teddy: { set: 'toys', emoji: '🧸', rarity: 'legendary' },
+  pretzel: { set: 'mystery', emoji: '🥨', rarity: 'common' },
+  map: { set: 'mystery', emoji: '📜', rarity: 'common' },
+  compass: { set: 'mystery', emoji: '🧭', rarity: 'rare' },
+  spaceRock: { set: 'mystery', emoji: '🪐', rarity: 'rare' },
+  orb: { set: 'mystery', emoji: '🔮', rarity: 'legendary' },
+  alien: { set: 'mystery', emoji: '👽', rarity: 'legendary' },
+} satisfies Record<string, Treasure>;
+
+export type TreasureId = keyof typeof TREASURES;
+export const TREASURE_IDS = Object.keys(TREASURES) as TreasureId[];
+export const treasuresOf = (set: SetId): TreasureId[] => TREASURE_IDS.filter((id) => TREASURES[id].set === set);
+export const setComplete = (s: GameState, set: SetId): boolean => treasuresOf(set).every((id) => (s.collection[id] ?? 0) > 0);
+
+export function rollTreasure(rng: () => number): TreasureId {
+  const total = TREASURE_IDS.reduce((sum, id) => sum + RARITY_WEIGHT[TREASURES[id].rarity], 0);
+  let roll = rng() * total;
+  for (const id of TREASURE_IDS) {
+    roll -= RARITY_WEIGHT[TREASURES[id].rarity];
+    if (roll < 0) return id;
+  }
+  return TREASURE_IDS[0];
+}
+
+// ---------- Tricks ----------
+
+export interface Trick {
+  emoji: string;
+  /** Higher = more practice needed. */
+  difficulty: number;
+  level: number;
+}
+
+export const TRICKS = {
+  spin: { emoji: '🌀', difficulty: 1, level: 1 },
+  jump: { emoji: '🦘', difficulty: 1.3, level: 1 },
+  highFive: { emoji: '🙌', difficulty: 1.7, level: 2 },
+  roll: { emoji: '🔄', difficulty: 2.2, level: 3 },
+  dance: { emoji: '💃', difficulty: 2.8, level: 5 },
+} satisfies Record<string, Trick>;
+
+export type TrickId = keyof typeof TRICKS;
+export const TRICK_IDS = Object.keys(TRICKS) as TrickId[];
+
+// ---------- Room activities (clickable objects + autonomy) ----------
+
+export interface Activity {
+  moodlet: MoodletId;
+  effects: Partial<Record<StatKey, number>>;
+}
+
+export const ACTIVITIES = {
+  window: { moodlet: 'windowWatch', effects: { fun: 6 } },
+  fishbowl: { moodlet: 'fishTV', effects: { fun: 8, social: 3 } },
+  tree: { moodlet: 'treeTop', effects: { fun: 10, energy: -4 } },
+  sunbeam: { moodlet: 'sunbath', effects: { energy: 6, fun: 3 } },
+  rug: { moodlet: 'biscuits', effects: { social: 4, fun: 3 } },
+  box: { moodlet: 'boxFort', effects: { fun: 8 } },
+  plant: { moodlet: 'plantNibble', effects: { fun: 4, hygiene: -2 } },
+  shelf: { moodlet: 'chaos', effects: { fun: 6 } },
+  bed: { moodlet: 'napped', effects: { energy: 10 } },
+} satisfies Record<string, Activity>;
+
+export type ActivityId = keyof typeof ACTIVITIES;

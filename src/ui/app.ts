@@ -1,9 +1,24 @@
 import { isMuted, setMuted, sfx } from '../audio';
-import { ACHIEVEMENTS, INTERACTIONS, INTERACTION_IDS, stageOf, type InteractionId } from '../game/content';
+import {
+  ACHIEVEMENTS,
+  INTERACTIONS,
+  INTERACTION_IDS,
+  TREASURES,
+  TREASURE_SETS,
+  TRICKS,
+  stageOf,
+  type ActivityId,
+  type InteractionId,
+  type TrickId,
+} from '../game/content';
 import {
   adopt,
   claimDaily,
+  cleanLitter,
   createInitialState,
+  doActivity,
+  takePhoto,
+  toggleSleep,
   dayKey,
   interact,
   moodLevel,
@@ -19,7 +34,7 @@ import {
 } from '../game/state';
 import { randomThought, setSex, t, tk } from '../i18n';
 import { clearState, loadState, saveState } from '../storage';
-import { CatActor } from './actor';
+import { CatActor, type Spot } from './actor';
 import { adoptScreen } from './adopt';
 import { catSvg, type Face } from './catSvg';
 import type { AppCtx, SheetKind } from './context';
@@ -29,10 +44,20 @@ import { openGame } from './gameShell';
 import { coinSvg, icon, type IconName } from './icons';
 import { attachLook } from './look';
 import { MOOD_COLOR, bondBar, gemSvg, moodMeter, moodletChips, needBars, needRings, skillList, wishCards, wishText } from './panels';
-import { createRoom, type RoomView } from './room';
+import { createRoom, type RoomObject, type RoomView } from './room';
+import { titleScreen } from './title';
 import { buildSheet } from './sheets';
 
 const PET_DISTANCE = 140;
+const FORTUNES = [
+  'A great nap is in your future.',
+  'Someone will drop a snack today.',
+  'Beware of cucumbers.',
+  'A box will bring you joy.',
+  'Your human is secretly a servant. Act accordingly.',
+  'The red dot cannot be caught. Try anyway.',
+  'Knock it off the table. Trust the process.',
+];
 
 export function startApp(root: HTMLElement): void {
   let state: GameState = loadState() ?? createInitialState(Date.now());
@@ -132,12 +157,59 @@ export function startApp(root: HTMLElement): void {
           brush: () => sfx.purr(),
           treat: () => sfx.coin(),
           bellyRub: () => sfx.purr(),
+          laser: () => {},
         };
         fx[e.id]();
-        burst(c.x, c.y - 50, [INTERACTIONS[e.id].emoji, '💗'], 4);
-        react(e.id === 'treat' ? 'eat' : 'purr', 1200);
+        if (e.id !== 'laser') {
+          burst(c.x, c.y - 50, [INTERACTIONS[e.id].emoji, '💗'], 4);
+          react(e.id === 'treat' ? 'eat' : 'purr', 1200);
+        }
         break;
       }
+      case 'treasure': {
+        const tr = TREASURES[e.id];
+        sfx.coin();
+        burst(c.x, c.y - 60, [tr.emoji, '✨'], e.isNew ? 6 : 2);
+        if (e.isNew) treasureCard(e.id);
+        else toast(t('toast.treasureDupe', { item: tk(`tr.${e.id}`) }), tr.emoji);
+        break;
+      }
+      case 'setComplete':
+        sfx.levelUp();
+        confetti();
+        banner(t('collection.title'), t(`set.${e.set}`), TREASURE_SETS[e.set].emoji);
+        toast(t('toast.setComplete', { set: t(`set.${e.set}`), reward: e.reward }), '🗃️');
+        break;
+      case 'photo':
+        toast(e.isNew ? t('toast.photo', { mood: t(`mood.${e.mood}`) }) : t('toast.photoDupe', { mood: t(`mood.${e.mood}`) }), '📸');
+        if (e.isNew) sfx.levelUp();
+        break;
+      case 'trickPractice':
+        if (e.success) {
+          actor?.perform(e.trick);
+          sfx.pop();
+        } else sfx.nope();
+        if (e.progress < 100)
+          toast(t(e.success ? 'toast.trickProgress' : 'toast.trickFail', { trick: tk(`trick.${e.trick}`), progress: e.progress }), TRICKS[e.trick].emoji);
+        break;
+      case 'trickLearned':
+        sfx.levelUp();
+        confetti();
+        banner(t('tricks.learned'), tk(`trick.${e.trick}`), TRICKS[e.trick].emoji);
+        toast(t('toast.trickLearned', { name, trick: tk(`trick.${e.trick}`) }), '🎪');
+        break;
+      case 'trick':
+        sfx.coin();
+        burst(c.x, c.y - 70, ['👏', '🌟', '✨'], 6);
+        toast(t('toast.trick', { coins: e.coins }), TRICKS[e.trick].emoji);
+        break;
+      case 'activity':
+        if (e.id === 'shelf') {
+          room?.knockBook();
+          sfx.nope();
+          toast(t('toast.chaos'), '😈');
+        }
+        break;
       case 'favorite':
         burst(c.x, c.y - 60, ['💖', '✨', '💕'], 7);
         toast(t(e.first ? 'toast.favoriteFirst' : 'toast.favorite', { name }), '💖');
@@ -210,6 +282,26 @@ export function startApp(root: HTMLElement): void {
     setTimeout(renderCat, ms + 20);
   }
 
+  function treasureCard(id: keyof typeof TREASURES): void {
+    const tr = TREASURES[id];
+    const el = h(
+      'div',
+      { class: `treasure-pop r-${tr.rarity}` },
+      h('div', { class: 'treasure-card' }, h('span', { class: 'treasure-rays' }), h('span', { class: 'treasure-emoji' }, tr.emoji), h('small', null, t(`rarity.${tr.rarity}`)), h('strong', null, tk(`tr.${id}`)), h('span', null, t(`set.${tr.set}`))),
+    );
+    document.body.append(el);
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 400);
+    }, 2400);
+  }
+
+  function photoFlash(): void {
+    const el = h('div', { class: 'flash' });
+    document.body.append(el);
+    setTimeout(() => el.remove(), 700);
+  }
+
   function scratchMarks(): void {
     const el = h('div', { class: 'scratch', html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M20 10 L42 90 M38 6 L58 88 M56 8 L74 86"/></svg>' });
     document.body.append(el);
@@ -243,6 +335,7 @@ export function startApp(root: HTMLElement): void {
     startGame,
     react,
     goTo: (spot, stay) => actor?.request(spot, stay),
+    performTrick: (trick: TrickId) => actor?.perform(trick),
     catCenter,
     now,
   };
@@ -399,24 +492,35 @@ export function startApp(root: HTMLElement): void {
     closePie();
     actor.hold(8000);
     const c = catCenter();
-    const items = INTERACTION_IDS.map((id, i) => {
-      const price = (INTERACTIONS[id] as { price?: number }).price;
-      return h(
+    type PieEntry = { id: string; emoji: string; price?: number; run: (e: MouseEvent) => void };
+    const entries: PieEntry[] = [
+      ...INTERACTION_IDS.filter((id) => id !== 'laser').map((id) => ({
+        id,
+        emoji: INTERACTIONS[id].emoji,
+        price: (INTERACTIONS[id] as { price?: number }).price,
+        run: (e: MouseEvent) => dispatch(interact(state, id, now()), { x: e.clientX, y: e.clientY }),
+      })),
+      { id: 'laser', emoji: '🔴', run: () => startLaser() },
+      { id: 'photo', emoji: '📸', run: () => { photoFlash(); sfx.pop(); dispatch(takePhoto(state, now())); } },
+      { id: 'tricks', emoji: '🎪', run: () => openSheet('tricks') },
+    ];
+    const items = entries.map((entry, i) =>
+      h(
         'button',
         {
           class: 'pie-item',
-          style: { '--i': String(i), '--n': String(INTERACTION_IDS.length) },
+          style: { '--i': String(i), '--n': String(entries.length) },
           onclick: (e: MouseEvent) => {
             e.stopPropagation();
             closePie();
-            dispatch(interact(state, id, now()), { x: e.clientX, y: e.clientY });
+            entry.run(e);
           },
         },
-        h('span', { class: 'pie-emoji' }, INTERACTIONS[id].emoji),
-        h('span', { class: 'pie-label' }, tk(`int.${id}`)),
-        price ? h('span', { class: 'pie-price', html: `${coinSvg()}${price}` }) : null,
-      );
-    });
+        h('span', { class: 'pie-emoji' }, entry.emoji),
+        h('span', { class: 'pie-label' }, tk(`int.${entry.id}`)),
+        entry.price ? h('span', { class: 'pie-price', html: `${coinSvg()}${entry.price}` }) : null,
+      ),
+    );
     pie = h(
       'div',
       { class: 'pie', style: { '--cx': `${c.x}px`, '--cy': `${c.y}px` }, onclick: () => closePie() },
@@ -429,6 +533,144 @@ export function startApp(root: HTMLElement): void {
   function closePie(): void {
     pie?.remove();
     pie = null;
+  }
+
+  // ----- laser pointer -----
+  let laserTimer = 0;
+  let laserChip: HTMLElement | null = null;
+  function startLaser(): void {
+    if (!room || !actor || !state.cat) return;
+    if (state.cat.asleep || state.cat.energy < 10) {
+      dispatch(interact(state, 'laser', now()));
+      return;
+    }
+    room.laser(true);
+    const started = performance.now();
+    let lastReward = started;
+    laserChip = h('button', { class: 'laser-chip glass', onclick: () => stopLaser(true) }, h('span', { class: 'rec' }), t('laser.hint'), h('b', null, t('laser.stop')));
+    room.el.parentElement?.append(laserChip);
+    laserTimer = window.setInterval(() => {
+      const x = Number(room?.el.dataset.laserX ?? NaN);
+      if (!Number.isNaN(x)) actor?.chase(x);
+      if (performance.now() - lastReward > 2500) {
+        lastReward = performance.now();
+        const ok = dispatch(interact(state, 'laser', now()));
+        if (!ok || (state.cat?.energy ?? 0) < 10) return stopLaser(true);
+      }
+      if (performance.now() - started > 15000) stopLaser(true);
+    }, 300);
+  }
+
+  function stopLaser(announce = false): void {
+    if (!laserTimer) return;
+    clearInterval(laserTimer);
+    laserTimer = 0;
+    room?.laser(false);
+    actor?.chase(null);
+    laserChip?.remove();
+    laserChip = null;
+    if (announce && state.cat) toast(t('toast.laserEnd'), '🔴');
+  }
+
+  // ----- clicking things in the room -----
+  const OBJECT_ACTIVITY: Partial<Record<RoomObject, ActivityId>> = {
+    window: 'window',
+    fishbowl: 'fishbowl',
+    tree: 'tree',
+    rug: 'rug',
+    plant: 'plant',
+    shelf: 'shelf',
+    bed: 'bed',
+    box: 'box',
+    terrarium: 'plant',
+  };
+  const OBJECT_SPOT: Partial<Record<RoomObject, Spot>> = {
+    window: 'window',
+    fishbowl: 'fishbowl',
+    tree: 'tree',
+    rug: 'rug',
+    plant: 'plant',
+    shelf: 'shelf',
+    bed: 'bed',
+    box: 'box',
+  };
+
+  function onObject(act: RoomObject, e: MouseEvent): void {
+    closePie();
+    switch (act) {
+      case 'bowl':
+        return openSheet('food');
+      case 'litter':
+        if (dispatch(cleanLitter(state, now()), { x: e.clientX, y: e.clientY })) {
+          sfx.pop();
+          burst(e.clientX, e.clientY, ['✨', '🧹'], 4);
+          toast(t('toast.litterDone'), '✨');
+        }
+        return;
+      case 'portrait':
+        return openSheet('collections');
+      case 'clock':
+        sfx.pop();
+        return toast((e.target as HTMLElement).closest<HTMLElement>('.clock')?.dataset.label ?? '', '🕰️');
+      case 'lights':
+        room?.el.classList.toggle('lights-party');
+        return sfx.pop();
+      case 'lamp':
+        room?.el.classList.toggle('lamp-off');
+        return sfx.pop();
+      case 'disco':
+        room?.el.classList.toggle('party');
+        sfx.levelUp();
+        return;
+      case 'crystal':
+        sfx.pop();
+        return toast(FORTUNES[Math.floor(Math.random() * FORTUNES.length)], '🔮');
+      case 'toybasket':
+        dispatch(interact(state, 'yarn', now()), { x: e.clientX, y: e.clientY });
+        return;
+      case 'bed':
+        if (state.cat && state.cat.energy <= 80 && !state.cat.asleep) {
+          if (dispatch(toggleSleep(state, now()))) actor?.request('bed', 60_000);
+          return;
+        }
+        break;
+    }
+    const spot = OBJECT_SPOT[act];
+    const activity = OBJECT_ACTIVITY[act];
+    if (!spot || !activity || !state.cat) return;
+    if (state.cat.asleep) return void toast(t('denied.asleep', { name: state.cat.name }), '😴');
+    sfx.pop();
+    actor?.request(spot, 6000);
+    pendingActivity = activity;
+  }
+
+  let pendingActivity: ActivityId | null = null;
+  const SPOT_ACTIVITY: Partial<Record<Spot, ActivityId>> = {
+    window: 'window',
+    fishbowl: 'fishbowl',
+    tree: 'tree',
+    rug: 'rug',
+    plant: 'plant',
+    shelf: 'shelf',
+    sunbeam: 'sunbeam',
+    box: 'box',
+  };
+
+  /** The cat arrived somewhere on its own or because you asked: let the simulation react. */
+  function onArrive(spot: Spot): void {
+    const id = SPOT_ACTIVITY[spot];
+    if (!id) return;
+    const asked = pendingActivity === id;
+    pendingActivity = null;
+    const r = doActivity(state, id, now());
+    const denied = r.events.find((e) => e.type === 'denied');
+    if (denied) {
+      if (asked && denied.type === 'denied' && denied.reason === 'again') toast(t('denied.again'), '🐾');
+      return;
+    }
+    dispatch(r);
+    if (id === 'rug') actor?.el.classList.add('kneading');
+    setTimeout(() => actor?.el.classList.remove('kneading'), 4000);
   }
 
   // ----- games -----
@@ -501,8 +743,8 @@ export function startApp(root: HTMLElement): void {
     catKey = '';
     lastMood = '';
     shownCoins = state.coins;
-    room = createRoom();
-    actor = new CatActor(room, () => state);
+    room = createRoom(onObject);
+    actor = new CatActor(room, () => state, onArrive);
     actor.host.setAttribute('aria-label', t('petHint', { name: cat.name }));
     attachPetting(actor.host);
     const detachLook = attachLook(actor.host);
@@ -554,6 +796,7 @@ export function startApp(root: HTMLElement): void {
     }, 9000);
 
     screenCleanup = () => {
+      stopLaser();
       clearInterval(thoughtTimer);
       detachLook();
       actor?.destroy();
@@ -627,19 +870,32 @@ export function startApp(root: HTMLElement): void {
   // ----- boot -----
   document.title = `Meowtchi · ${t('tagline')}`;
   const awayMin = (now() - state.lastTick) / 60000;
-  if (state.cat) {
-    setSex(state.cat.sex);
-    setState(tick(state, now()).state);
-    mountHome();
-    claimToday();
-    if (awayMin > 30)
-      setTimeout(() => {
-        sfx.meow();
-        toast(t('toast.welcomeBack', { name: state.cat?.name ?? '' }), '💛');
-      }, 700);
-  } else {
-    mountAdopt();
-  }
+  if (state.cat) setSex(state.cat.sex);
+  const title = titleScreen(state.cat, {
+    onContinue: () => {
+      transition(() => {
+        title.destroy();
+        setState(tick(state, now()).state);
+        mountHome();
+        claimToday();
+      });
+      sfx.meow();
+      if (awayMin > 30) setTimeout(() => toast(t('toast.welcomeBack', { name: state.cat?.name ?? '' }), '💛'), 700);
+    },
+    onNew: () => {
+      if (state.cat && !confirm(t('title.confirmNew', { name: state.cat.name }))) return;
+      if (state.cat) {
+        clearState();
+        state = { ...createInitialState(now()), coins: 30 };
+      }
+      transition(() => {
+        title.destroy();
+        mountAdopt();
+      });
+      sfx.pop();
+    },
+  });
+  root.replaceChildren(title.el);
 
   let today = dayKey(now());
   setInterval(() => {
