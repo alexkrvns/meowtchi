@@ -22,7 +22,7 @@ import {
   xpToNext,
   type AdoptOptions,
   type GameState,
-} from './state';
+} from '.';
 
 const T0 = new Date(2026, 11, 1, 12, 0, 0).getTime();
 const MIN = 60_000;
@@ -35,7 +35,7 @@ function newGame(opts: Partial<AdoptOptions> = {}): GameState {
     createInitialState(T0),
     { name: 'Pixel', sex: 'boy', fur: 'ginger', eyes: 'green', traits: [], ...opts },
     T0,
-    () => 0.3, // favorite food = FOOD_IDS[1] = fish
+    () => 0.3,
   );
 }
 

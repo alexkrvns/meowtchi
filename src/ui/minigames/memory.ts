@@ -1,5 +1,5 @@
-import { sfx } from '../../audio';
-import { h, vibrate } from '../dom';
+import { sfx } from '../../core/audio';
+import { h, vibrate } from '../lib/dom';
 import { loop, type MiniGameFactory } from './types';
 
 const DURATION = 60;
@@ -14,7 +14,6 @@ export function shuffle<T>(list: T[], rng: () => number = Math.random): T[] {
   return a;
 }
 
-/** Classic pairs game with CSS 3D card flips. */
 export const memory: MiniGameFactory = (arena, hud, done) => {
   let elapsed = 0;
   let pairs = 0;
@@ -77,7 +76,6 @@ export const memory: MiniGameFactory = (arena, hud, done) => {
 
   return {
     start() {
-      // Peek: show all cards for a moment, then hide them.
       cards.forEach((c) => c.classList.add('flipped'));
       setTimeout(() => {
         cards.forEach((c) => c.classList.remove('flipped'));

@@ -1,0 +1,187 @@
+import { sfx } from './core/audio';
+import { setSex, t } from './core/i18n';
+import { clearState, loadState, saveState } from './core/storage';
+import { Store } from './core/store';
+import { adopt, claimDaily, createInitialState, dayKey, tick, type ActionResult, type GameId } from './game';
+import { transition } from './ui/lib/dom';
+import { confetti } from './ui/lib/effects';
+import { toast } from './ui/lib/feedback';
+import type { AppCtx, SheetKind } from './ui/home/context';
+import { createEventFx } from './ui/home/eventFx';
+import { createLaser } from './ui/home/laser';
+import { createObjectHandlers } from './ui/home/objects';
+import { createPie } from './ui/home/pie';
+import { SheetHost } from './ui/home/sheetHost';
+import { HomeView } from './ui/home/view';
+import { openGame } from './ui/minigames/shell';
+import { adoptScreen } from './ui/screens/adopt';
+import { titleScreen } from './ui/screens/title';
+
+const TICK_MS = 1000;
+const WELCOME_BACK_MIN = 30;
+const SHORTCUTS: Record<string, SheetKind | 'pie'> = { f: 'food', p: 'play', c: 'care', s: 'shop', m: 'more', i: 'pie' };
+
+export function startApp(root: HTMLElement): void {
+  const now = (): number => Date.now();
+  const store = new Store(loadState() ?? createInitialState(now()), (state) => {
+    saveState(state);
+    if (state.cat) setSex(state.cat.sex);
+  });
+
+  let view: HomeView | null = null;
+  let leaveScreen: (() => void) | null = null;
+  let inGame = false;
+
+  const ctx: AppCtx = {
+    get state() {
+      return store.state;
+    },
+    dispatch: (result: ActionResult, origin) => store.dispatch(result, origin),
+    toast,
+    openSheet: (kind) => {
+      pie.close();
+      sheets.show(kind);
+    },
+    closeSheet: () => sheets.close(),
+    startGame,
+    react: (face, ms) => view?.react(face, ms),
+    goTo: (spot, stay) => view?.actor.request(spot, stay),
+    performTrick: (trick) => view?.actor.perform(trick),
+    catCenter: () => view?.catCenter() ?? { x: innerWidth / 2, y: innerHeight / 2 },
+    now,
+  };
+
+  const scene = () => view;
+  const sheets = new SheetHost(() => ctx);
+  const laser = createLaser(ctx, scene);
+  const pie = createPie(ctx, scene, () => laser.start());
+  const objects = createObjectHandlers(ctx, scene, () => pie.close());
+
+  store.onEvent(createEventFx(ctx, scene));
+  store.onDenied((e) => {
+    sfx.nope();
+    toast(t(`denied.${e.reason}`, { name: store.state.cat?.name ?? '' }), '🙀');
+  });
+  store.subscribe(() => {
+    view?.render();
+    sheets.refresh();
+  });
+
+  function claimToday(): void {
+    const result = claimDaily(store.state, now());
+    if (!result.events.some((e) => e.type === 'denied')) store.dispatch(result);
+  }
+
+  function startGame(id: GameId): void {
+    inGame = true;
+    view?.pause(true);
+    openGame(id, ctx, () => {
+      inGame = false;
+      view?.pause(false);
+    });
+  }
+
+  function show(mount: () => () => void): void {
+    leaveScreen?.();
+    sheets.close(true);
+    pie.close();
+    leaveScreen = mount();
+  }
+
+  function goHome(): void {
+    show(() => {
+      view = new HomeView(ctx, {
+        onObject: objects.onObject,
+        onArrive: objects.onArrive,
+        openPie: pie.open,
+        onReset: resetCat,
+        isQuiet: () => inGame || sheets.isOpen || pie.isOpen,
+      });
+      view.mount(root);
+      return () => {
+        laser.stop();
+        view?.destroy();
+        view = null;
+      };
+    });
+  }
+
+  function goAdopt(): void {
+    show(() => {
+      const screen = adoptScreen((choice) => {
+        transition(() => {
+          store.replace(adopt(store.state, choice, now()));
+          goHome();
+          claimToday();
+        });
+        sfx.meow();
+        setTimeout(() => confetti(innerWidth / 2, innerHeight / 2), 300);
+      });
+      root.replaceChildren(screen.el);
+      return screen.destroy;
+    });
+  }
+
+  function goTitle(): void {
+    const awayMin = (now() - store.state.lastTick) / 60_000;
+    show(() => {
+      const screen = titleScreen(store.state.cat, {
+        onContinue: () => {
+          transition(() => {
+            store.replace(tick(store.state, now()).state);
+            goHome();
+            claimToday();
+          });
+          sfx.meow();
+          if (awayMin > WELCOME_BACK_MIN) setTimeout(() => toast(t('toast.welcomeBack', { name: store.state.cat?.name ?? '' }), '💛'), 700);
+        },
+        onNew: () => {
+          const cat = store.state.cat;
+          if (cat && !confirm(t('title.confirmNew', { name: cat.name }))) return;
+          if (cat) startOver();
+          transition(goAdopt);
+          sfx.pop();
+        },
+      });
+      root.replaceChildren(screen.el);
+      return screen.destroy;
+    });
+  }
+
+  function startOver(): void {
+    clearState();
+    store.replace({ ...createInitialState(now()), coins: Math.max(store.state.coins, 30) });
+  }
+
+  function resetCat(): void {
+    if (!confirm(t('settings.resetConfirm', { name: store.state.cat?.name ?? '' }))) return;
+    startOver();
+    transition(goAdopt);
+  }
+
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') pie.close();
+    if (!view || inGame || sheets.isOpen || e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
+    const action = SHORTCUTS[e.key.toLowerCase()];
+    if (action === 'pie') pie.open();
+    else if (action) ctx.openSheet(action);
+  });
+
+  addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && store.state.cat) store.save();
+  });
+
+  let today = dayKey(now());
+  setInterval(() => {
+    if (!store.state.cat || !view) return;
+    store.dispatch(tick(store.state, now()), undefined, { silent: inGame });
+    if (dayKey(now()) !== today) {
+      today = dayKey(now());
+      claimToday();
+    }
+  }, TICK_MS);
+
+  document.title = `Meowtchi · ${t('tagline')}`;
+  if (store.state.cat) setSex(store.state.cat.sex);
+  goTitle();
+}

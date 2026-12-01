@@ -1,9 +1,7 @@
-import type { GameResult } from '../../game/state';
+import type { GameResult } from '../../game';
 
 export interface Hud {
-  /** Updates a HUD counter, e.g. set('score', 12). */
   set(key: 'score' | 'lives' | 'pairs', value: number | string): void;
-  /** Remaining time, 0..1. */
   progress(value: number): void;
 }
 
@@ -14,7 +12,6 @@ export interface MiniGame {
 
 export type MiniGameFactory = (arena: HTMLElement, hud: Hud, done: (result: GameResult) => void) => MiniGame;
 
-/** Calls `fn` every animation frame with delta seconds until stopped. */
 export function loop(fn: (dt: number, elapsed: number) => void): () => void {
   let raf = 0;
   let last = performance.now();

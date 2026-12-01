@@ -1,4 +1,3 @@
-// Offline support: network-first for pages, cache-first for hashed assets.
 const CACHE = 'meowtchi-v2';
 
 self.addEventListener('install', (e) => {

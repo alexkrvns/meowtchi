@@ -1,7 +1,7 @@
 import '@fontsource-variable/fredoka';
 import '@fontsource-variable/nunito';
-import './style.css';
-import { startApp } from './ui/app';
+import './styles/index.css';
+import { startApp } from './app';
 
 startApp(document.getElementById('app')!);
 

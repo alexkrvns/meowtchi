@@ -1,5 +1,5 @@
-import { sfx } from '../../audio';
-import { h, vibrate } from '../dom';
+import { sfx } from '../../core/audio';
+import { h, vibrate } from '../lib/dom';
 import { loop, type MiniGameFactory } from './types';
 
 const DURATION = 40;
@@ -24,7 +24,6 @@ interface Popup {
   color: string;
 }
 
-/** Canvas game: catch fish in a bowl, dodge cucumbers. Mouse, touch or arrow keys. */
 export const fishRain: MiniGameFactory = (arena, hud, done) => {
   const canvas = h('canvas', { class: 'fish-canvas', tabindex: '0' });
   arena.append(canvas);
@@ -140,7 +139,6 @@ export const fishRain: MiniGameFactory = (arena, hud, done) => {
       shake -= dt;
       ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
     }
-    // drops
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const size = Math.max(28, Math.min(44, w * 0.08));
@@ -156,7 +154,6 @@ export const fishRain: MiniGameFactory = (arena, hud, done) => {
       ctx.fillText(EMOJI[d.kind], 0, 0);
       ctx.restore();
     }
-    // bowl with cat ears peeking out
     squash = Math.max(0, squash - dt * 5);
     const bw = bowlW() * (1 + squash * 0.12);
     const bh = 34 * (1 - squash * 0.15);
@@ -190,7 +187,6 @@ export const fishRain: MiniGameFactory = (arena, hud, done) => {
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.5)';
     ctx.fillRect(bx - bw * 0.3, by + 6, bw * 0.15, 4);
-    // popups
     for (let i = popups.length - 1; i >= 0; i--) {
       const p = popups[i];
       p.life -= dt * 1.4;

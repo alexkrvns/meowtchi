@@ -1,0 +1,41 @@
+import type { TrickId } from '../../game/content';
+import type { ActionResult, GameId, GameState } from '../../game';
+import type { CatActor } from '../scene/actor';
+import type { RoomView } from '../scene/room';
+
+export type SheetKind =
+  | 'food'
+  | 'play'
+  | 'care'
+  | 'shop'
+  | 'more'
+  | 'awards'
+  | 'diary'
+  | 'profile'
+  | 'status'
+  | 'collections'
+  | 'tricks';
+
+export type Reaction = 'purr' | 'hiss' | 'eat';
+
+export interface AppCtx {
+  readonly state: GameState;
+  dispatch(result: ActionResult, origin?: { x: number; y: number }): boolean;
+  toast(text: string, icon?: string): void;
+  openSheet(kind: SheetKind): void;
+  closeSheet(): void;
+  startGame(id: GameId): void;
+  react(face: Reaction, ms: number): void;
+  goTo(spot: 'bowl' | 'litter' | 'window' | 'box' | 'bed', stay?: number): void;
+  performTrick(trick: TrickId): void;
+  catCenter(): { x: number; y: number };
+  now(): number;
+}
+
+export interface HomeScene {
+  readonly room: RoomView;
+  readonly actor: CatActor;
+  react(face: Reaction, ms: number): void;
+  catCenter(): { x: number; y: number };
+  isBusy(): boolean;
+}

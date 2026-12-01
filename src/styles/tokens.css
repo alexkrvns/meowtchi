@@ -1,0 +1,53 @@
+:root {
+  --font-display: 'Fredoka Variable', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito Variable', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ink: #2a2140;
+  --ink-2: #4a3f63;
+  --muted: #7b7091;
+  --surface: #ffffff;
+  --surface-2: #f6f2fb;
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.88);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --track: rgb(42 33 64 / 0.08);
+
+  --coral: #ff6b4a;
+  --coral-2: #ff9a62;
+  --violet: #7c5cff;
+  --mint: #22c55e;
+  --gold: #f5b700;
+  --pink: #ff5c8a;
+  --mood: #22c55e;
+  --bad: #ef4444;
+  --good: #22c55e;
+
+  --r-xl: 32px;
+  --r-lg: 24px;
+  --r: 18px;
+
+  --shadow-1: 0 1px 2px rgb(42 33 64 / 0.06), 0 8px 24px -10px rgb(42 33 64 / 0.22);
+  --shadow-2: 0 2px 6px rgb(42 33 64 / 0.08), 0 28px 60px -20px rgb(42 33 64 / 0.35);
+  --shadow-coral: 0 10px 24px -8px rgb(255 107 74 / 0.6);
+
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f4efff;
+    --ink-2: #d6cdea;
+    --muted: #a99dc2;
+    --surface: #2b2340;
+    --surface-2: #352b4d;
+    --glass: rgb(36 28 54 / 0.62);
+    --glass-strong: rgb(40 31 60 / 0.9);
+    --glass-border: rgb(255 255 255 / 0.1);
+    --track: rgb(255 255 255 / 0.1);
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -10px rgb(0 0 0 / 0.6);
+    --shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 28px 60px -20px rgb(0 0 0 / 0.7);
+    color-scheme: dark;
+  }
+}

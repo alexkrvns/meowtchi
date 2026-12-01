@@ -1,0 +1,309 @@
+.actor {
+  --x: 50;
+  --lift: 4;
+  --s: 1;
+  --stage-s: 1;
+  --face: 1;
+  --walk: 0ms;
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  bottom: calc(var(--lift) * 1cqh);
+  height: calc(42cqh * var(--s) * var(--stage-s));
+  aspect-ratio: 200 / 250;
+  translate: -50% 0;
+  transition:
+    left var(--walk) linear,
+    bottom var(--walk) var(--smooth),
+    height var(--walk) var(--smooth);
+  pointer-events: none;
+}
+
+.actor[data-stage='kitten'] {
+  --stage-s: 0.72;
+}
+
+.actor[data-stage='junior'] {
+  --stage-s: 0.86;
+}
+
+.actor[data-stage='kitten'] .cat .head {
+  scale: 1.12;
+}
+
+.actor-shadow {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(rgb(40 20 10 / 0.3), transparent 70%);
+}
+
+.cat-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  border-radius: 40%;
+  transform: scaleX(var(--face));
+}
+
+.actor.walking .cat-host {
+  animation: walk 0.36s ease-in-out infinite;
+}
+
+.actor.zooming .cat-host,
+.actor.chasing.walking .cat-host {
+  animation-duration: 0.18s;
+}
+
+.actor.zooming .actor-shadow {
+  opacity: 0.4;
+}
+
+.actor.pounce .cat-host {
+  animation: pounce 0.4s var(--spring);
+}
+
+.actor.kneading .cat .paws {
+  animation: knead 0.5s ease-in-out infinite;
+}
+
+.cat-host.trick-spin {
+  animation: trick-spin 1s var(--smooth);
+}
+
+.cat-host.trick-jump {
+  animation: trick-jump 0.9s var(--spring) 2;
+}
+
+.cat-host.trick-highFive {
+  animation: trick-five 1.2s var(--spring);
+}
+
+.cat-host.trick-roll {
+  animation: trick-roll 1.4s var(--smooth);
+}
+
+.cat-host.trick-dance {
+  animation: trick-dance 1.6s ease-in-out;
+}
+
+.actor.walking .bubble {
+  opacity: 0 !important;
+}
+
+.bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 96%;
+  width: max-content;
+  max-width: min(240px, 60cqw);
+  padding: 8px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: #fff;
+  color: #2a2140;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(0.8rem, 2.6cqh, 1rem);
+  box-shadow: var(--shadow-1);
+  opacity: 0;
+  scale: 0.6;
+  transform-origin: 0 100%;
+  pointer-events: none;
+}
+
+.bubble.show {
+  animation: bubble 5s var(--spring) forwards;
+}
+
+.actor[data-side='left'] .bubble {
+  left: auto;
+  right: 50%;
+  border-radius: 18px 18px 6px 18px;
+  transform-origin: 100% 100%;
+}
+
+.cat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cat .pupil {
+  transform: translate(calc(var(--look-x, 0) * 4px), calc(var(--look-y, 0) * 3.5px));
+}
+
+.cat .head {
+  transform-origin: 100px 132px;
+  rotate: calc(var(--look-x, 0) * 5deg);
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+.cat .body {
+  transform-origin: 100px 212px;
+  animation: breathe 3.2s ease-in-out infinite;
+}
+
+.cat .tail {
+  transform-origin: 138px 198px;
+  animation: wag 2.6s ease-in-out infinite;
+}
+
+.cat .lid {
+  animation: blink 5.5s infinite;
+}
+
+.cat .ear {
+  transform-origin: 70px 42px;
+  transition: rotate 0.3s var(--spring);
+}
+
+.cat .ear-l {
+  animation: twitch 7s infinite;
+}
+
+.cat .ear-r {
+  animation: twitch 9s 2s infinite;
+}
+
+.cat .whiskers {
+  transform-origin: 100px 104px;
+  animation: whisk 6s infinite;
+}
+
+.cat[data-face='excited'] .tail {
+  animation-duration: 0.55s;
+}
+
+.cat[data-face='happy'] .tail,
+.cat[data-face='loving'] .tail {
+  animation-duration: 1.6s;
+}
+
+.cat[data-face='grumpy'] .tail,
+.cat[data-face='hiss'] .tail {
+  animation: flick 0.4s ease-in-out infinite;
+}
+
+.cat[data-face='sad'] .tail,
+.cat[data-face='tired'] .tail {
+  animation: none;
+  rotate: 14deg;
+}
+
+.cat[data-face='sleeping'] .tail {
+  animation-duration: 6s;
+}
+
+.cat[data-face='sleeping'] .body,
+.cat[data-face='sleeping'] .head {
+  animation-duration: 4.8s;
+}
+
+.cat[data-face='sleeping'] .head {
+  translate: 0 6px;
+}
+
+.cat[data-face='grumpy'] .ear,
+.cat[data-face='hiss'] .ear {
+  rotate: -24deg;
+}
+
+.cat[data-face='sad'] .ear,
+.cat[data-face='tired'] .ear {
+  rotate: -12deg;
+}
+
+.cat[data-face='excited'] .ear,
+.cat[data-face='hungry'] .ear {
+  rotate: 4deg;
+}
+
+.cat[data-face='hiss'] {
+  animation: hiss 0.12s linear 6;
+}
+
+.cat[data-face='hiss'] .body {
+  scale: 1.04;
+}
+
+.cat[data-face='purr'] {
+  animation: purr 0.09s linear infinite;
+}
+
+.cat[data-face='eat'] .head {
+  animation: munch 0.35s ease-in-out infinite;
+}
+
+.cat[data-face='excited'] {
+  animation: hop 0.6s ease-in-out infinite;
+}
+
+.cat .zzz text {
+  animation: zzz 3s ease-in-out infinite;
+  opacity: 0;
+}
+
+.cat .zzz text:nth-child(2) {
+  animation-delay: 1s;
+}
+
+.cat .zzz text:nth-child(3) {
+  animation-delay: 2s;
+}
+
+.cat .hearts path {
+  animation: heart-rise 1.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.cat .hearts g:nth-child(2) path {
+  animation-delay: 0.5s;
+}
+
+.cat .sparks path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkle 1s ease-in-out infinite;
+}
+
+.cat .sparks g:nth-child(2) path {
+  animation-delay: 0.3s;
+}
+
+.cat .sparks g:nth-child(3) path {
+  animation-delay: 0.6s;
+}
+
+.cat .stink path {
+  animation: stink 2s ease-in-out infinite;
+}
+
+.cat .stink path:nth-child(2) {
+  animation-delay: 0.7s;
+}
+
+.cat .tear,
+.cat .drool {
+  animation: drip 2.2s ease-in infinite;
+}
+
+.cat .anger {
+  animation: throb 0.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.cat.mini .tail,
+.cat.mini .body,
+.cat.mini .head,
+.cat.mini .lid,
+.cat.mini .ear,
+.cat.mini .whiskers {
+  animation: none;
+}

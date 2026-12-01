@@ -19,7 +19,7 @@ import {
   type AdoptOptions,
   type GameState,
   type Wish,
-} from './state';
+} from '.';
 
 const T0 = new Date(2026, 11, 1, 12, 0, 0).getTime();
 const MIN = 60_000;
@@ -72,7 +72,7 @@ describe('wishes', () => {
     const r = feed(s, 'cream', T0);
     expect(r.events.some((e) => e.type === 'wishGranted')).toBe(true);
     expect(r.state.wishes).toHaveLength(0);
-    expect(r.state.coins).toBe(100 - 15 + 20 + 10); // + first meal award
+    expect(r.state.coins).toBe(100 - 15 + 20 + 10);
     expect(r.state.counters.wishes).toBe(1);
   });
 
@@ -173,7 +173,7 @@ describe('skills and growing up', () => {
 
 describe('life events', () => {
   it('a bird or a box can show up', () => {
-    let rolls = [0, 0.9]; // event happens, then box (not bird)
+    let rolls = [0, 0.9];
     const box = tick(game(), T0 + MIN, () => rolls.shift() ?? 0.999);
     expect(box.events).toContainEqual({ type: 'box' });
     expect(box.state.room.boxUntil).toBeGreaterThan(T0);
@@ -206,7 +206,6 @@ describe('collections, photos, tricks and activities', () => {
     const { treasuresOf } = await import('./content');
     const s = game();
     for (const id of treasuresOf('nature').slice(1)) s.collection[id] = 1;
-    // force: event roll fails, treasure roll succeeds and picks the missing "leaf"
     const rolls = [0.99, 0, 0.27];
     const r = tick(s, T0 + MIN, () => rolls.shift() ?? 0.999);
     const found = r.events.find((e) => e.type === 'treasure');
@@ -223,7 +222,7 @@ describe('collections, photos, tricks and activities', () => {
   });
 
   it('photos fill the mood album once per mood', async () => {
-    const { takePhoto } = await import('./state');
+    const { takePhoto } = await import('.');
     const first = takePhoto(game(), T0);
     expect(first.events[0]).toMatchObject({ type: 'photo', isNew: true });
     const again = takePhoto(first.state, T0 + 1);
@@ -232,7 +231,7 @@ describe('collections, photos, tricks and activities', () => {
   });
 
   it('practice teaches tricks, learned tricks pay when performed', async () => {
-    const { practiceTrick, performTrick } = await import('./state');
+    const { practiceTrick, performTrick } = await import('.');
     let s = withCat(game(), { energy: 100 });
     expect(performTrick(s, 'spin', T0).events[0]).toMatchObject({ reason: 'notLearned' });
     let learned = false;
@@ -249,7 +248,7 @@ describe('collections, photos, tricks and activities', () => {
   });
 
   it('room activities give moodlets with a cooldown', async () => {
-    const { doActivity } = await import('./state');
+    const { doActivity } = await import('.');
     const r = doActivity(game(), 'sunbeam', T0);
     expect(r.events).toContainEqual({ type: 'activity', id: 'sunbeam' });
     expect(doActivity(r.state, 'sunbeam', T0 + 1000).events[0]).toMatchObject({ reason: 'again' });

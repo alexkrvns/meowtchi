@@ -1,6 +1,6 @@
-import { sfx } from '../../audio';
-import { h, vibrate } from '../dom';
-import { floatUp } from '../effects';
+import { sfx } from '../../core/audio';
+import { h, vibrate } from '../lib/dom';
+import { floatUp } from '../lib/effects';
 import { loop, type MiniGameFactory } from './types';
 
 const DURATION = 25;
@@ -76,7 +76,7 @@ export const mouseHunt: MiniGameFactory = (arena, hud, done) => {
     for (const hole of holes) if (hole.critter && elapsed > hole.until) show(hole, null);
     nextSpawn -= dt;
     if (nextSpawn <= 0) {
-      nextSpawn = 0.85 - 0.45 * t; // speeds up over time
+      nextSpawn = 0.85 - 0.45 * t;
       const free = holes.filter((x) => !x.critter);
       if (free.length) {
         const hole = free[Math.floor(Math.random() * free.length)];
