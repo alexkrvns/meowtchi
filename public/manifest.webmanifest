@@ -1,0 +1,12 @@
+{
+  "name": "Meowtchi",
+  "short_name": "Meowtchi",
+  "description": "A pocket cat with a personality of its own",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF4E8",
+  "theme_color": "#FF8A65",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
