@@ -460,7 +460,7 @@
   font-size: clamp(3.4rem, 15vw, 7.5rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 0.95;
+  line-height: 1;
 }
 
 .title-logo span {
@@ -471,6 +471,8 @@
   color: transparent;
   animation: letter 3.2s var(--spring) infinite;
   animation-delay: calc(var(--i) * 0.08s);
+  padding: 0.06em 0.02em 0.14em;
+  margin: -0.06em -0.02em -0.14em;
   filter: drop-shadow(0 6px 14px rgb(255 107 74 / 0.25));
 }
 
