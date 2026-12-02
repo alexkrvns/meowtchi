@@ -646,6 +646,7 @@ const en = {
   'online.connect': 'Go online',
   'online.connectHint': 'Get a friend code to visit and be visited.',
   'online.offline': 'Can’t reach the server right now. Try again later.',
+  'online.tooMany': 'Too many new players from this network. Try again in an hour.',
   'online.empty': 'No friends added yet.',
   'online.notFound': 'No room with that code',
   'visit.title': '{name}’s home',

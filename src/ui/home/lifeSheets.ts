@@ -256,8 +256,8 @@ function onlineSection(ctx: AppCtx): HTMLElement {
             await ensureAccount();
             await publish(ctx.state, ctx.now());
             sfx.levelUp();
-          } catch {
-            ctx.toast(t('online.offline'), '📡');
+          } catch (err) {
+            ctx.toast(err instanceof ApiError && err.status === 429 ? t('online.tooMany') : t('online.offline'), '📡');
           }
           ctx.openSheet('friends');
         },

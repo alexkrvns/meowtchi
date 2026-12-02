@@ -3,6 +3,7 @@ import { CODE_RE, makeCode, normalizeCode, parseSnapshot, parseVisit, type Snaps
 interface Env {
   DB: D1Database;
   ALLOWED_ORIGINS: string;
+  IP_SALT?: string;
 }
 
 interface PlayerRow {
@@ -10,11 +11,15 @@ interface PlayerRow {
   code: string;
   token_hash: string;
   snapshot: string | null;
+  updated_at: number;
 }
 
 const VISIT_COOLDOWN_MS = 5 * 60_000;
 const DAILY_VISIT_CAP = 40;
 const MAX_BODY = 8_000;
+const SNAPSHOT_MIN_INTERVAL_MS = 30_000;
+const REGISTRATIONS_PER_HOUR = 5;
+const REGISTRATIONS_PER_DAY = 20;
 
 const toHex = (buf: ArrayBuffer): string => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const sha256 = async (text: string): Promise<string> => toHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -61,21 +66,29 @@ async function authenticate(request: Request, env: Env): Promise<PlayerRow> {
   const header = request.headers.get('Authorization') ?? '';
   const [id, secret] = header.replace(/^Bearer\s+/i, '').split('.');
   if (!id || !secret) throw new HttpError(401, 'missing token');
-  const row = await env.DB.prepare('SELECT id, code, token_hash, snapshot FROM players WHERE id = ?').bind(id).first<PlayerRow>();
+  const row = await env.DB.prepare('SELECT id, code, token_hash, snapshot, updated_at FROM players WHERE id = ?').bind(id).first<PlayerRow>();
   if (!row || row.token_hash !== (await sha256(secret))) throw new HttpError(401, 'bad token');
   return row;
 }
 
-async function register(env: Env): Promise<Response> {
+async function register(request: Request, env: Env): Promise<Response> {
+  const now = Date.now();
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const ipHash = await sha256(`${env.IP_SALT ?? 'meowtchi'}:${ip}`);
+  const counts = await env.DB.prepare(
+    'SELECT SUM(created_at > ?) AS hour, COUNT(*) AS day FROM players WHERE ip_hash = ? AND created_at > ?',
+  )
+    .bind(now - 3_600_000, ipHash, now - 86_400_000)
+    .first<{ hour: number | null; day: number }>();
+  if ((counts?.hour ?? 0) >= REGISTRATIONS_PER_HOUR || (counts?.day ?? 0) >= REGISTRATIONS_PER_DAY) throw new HttpError(429, 'too many new players from this network');
   const id = crypto.randomUUID();
   const secret = randomToken();
-  const now = Date.now();
   for (let attempt = 0; attempt < 8; attempt++) {
     const code = makeCode(crypto.getRandomValues(new Uint8Array(4)));
     const exists = await env.DB.prepare('SELECT 1 FROM players WHERE code = ?').bind(code).first();
     if (exists) continue;
-    await env.DB.prepare('INSERT INTO players (id, code, token_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(id, code, await sha256(secret), now, now)
+    await env.DB.prepare('INSERT INTO players (id, code, token_hash, ip_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(id, code, await sha256(secret), ipHash, now, 0)
       .run();
     return json({ id, code, token: `${id}.${secret}` }, 201);
   }
@@ -86,6 +99,7 @@ async function saveSnapshot(request: Request, env: Env): Promise<Response> {
   const player = await authenticate(request, env);
   const snapshot = parseSnapshot(await readJson(request));
   if (!snapshot) throw new HttpError(422, 'invalid snapshot');
+  if (player.snapshot && Date.now() - player.updated_at < SNAPSHOT_MIN_INTERVAL_MS) return json({ ok: true, code: player.code, throttled: true });
   await env.DB.prepare('UPDATE players SET snapshot = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(snapshot), Date.now(), player.id).run();
   return json({ ok: true, code: player.code });
 }
@@ -154,7 +168,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   const [, resource, key, sub, sub2] = parts;
   const m = request.method;
   if (resource === 'health') return json({ ok: true });
-  if (resource === 'players' && !key && m === 'POST') return register(env);
+  if (resource === 'players' && !key && m === 'POST') return register(request, env);
   if (resource === 'players' && key && sub === 'snapshot' && m === 'PUT') return saveSnapshot(request, env);
   if (resource === 'players' && key && sub === 'inbox' && !sub2 && m === 'GET') return inbox(request, env);
   if (resource === 'players' && key && sub === 'inbox' && sub2 === 'ack' && m === 'POST') return ack(request, env);

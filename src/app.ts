@@ -195,8 +195,10 @@ export function startApp(root: HTMLElement): void {
   }
 
   let lastPublished = '';
+  const visible = (): boolean => document.visibilityState === 'visible';
+
   async function syncOnline(): Promise<void> {
-    if (!account() || !store.state.cat) return;
+    if (!account() || !store.state.cat || !visible()) return;
     const snap = JSON.stringify(toSnapshot(store.state, now()));
     if (snap !== lastPublished) {
       lastPublished = snap;
@@ -205,7 +207,7 @@ export function startApp(root: HTMLElement): void {
   }
 
   async function checkInbox(): Promise<void> {
-    if (!account() || !store.state.cat || !view) return;
+    if (!account() || !store.state.cat || !view || !visible()) return;
     const visits = await fetchInbox().catch(() => []);
     if (!visits.length) return;
     store.dispatch(receiveVisits(store.state, visits, now()));
@@ -233,6 +235,10 @@ export function startApp(root: HTMLElement): void {
 
   addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && store.state.cat) store.save();
+    if (document.visibilityState === 'visible') {
+      void syncOnline();
+      void checkInbox();
+    }
   });
 
   let today = dayKey(now());

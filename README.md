@@ -103,7 +103,7 @@ src/
 - `POST /api/rooms/:code/visits` records a pet, gift or note, with a per-pair cooldown and a daily cap.
 - `GET /api/players/:id/inbox` returns unseen visits; `POST …/inbox/ack` marks them seen.
 
-CORS only allows the game's origins. Validation is pure and unit-tested.
+CORS only allows the game's origins. Sign-ups are limited per network (5 an hour, 20 a day, IPs stored only as salted hashes), snapshot writes are throttled to one per 30 seconds, and clients pause syncing while the tab is hidden. Validation is pure and unit-tested.
 
 ```bash
 cd server
