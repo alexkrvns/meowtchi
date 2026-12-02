@@ -114,6 +114,7 @@ export function startApp(root: HTMLElement): void {
         onObject: objects.onObject,
         onArrive: objects.onArrive,
         openPie: pie.open,
+        openSocial: pie.openSocial,
         onReset: resetCat,
         isQuiet: () => inGame || sheets.isOpen || pie.isOpen,
       });

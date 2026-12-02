@@ -19,13 +19,23 @@
 | **Create a cat** | 8 procedurally drawn coats, eye colors (odd eyes included), pronouns and up to two of eight traits. The traits change the simulation, not just the flavor text. |
 | **Six needs** | Hunger, fun, energy, hygiene, social and bladder decay in real time, including while the tab is closed (catch-up is capped at 12 hours). The cat uses the litter box on its own; a full one leads to an accident. |
 | **Moodlets and mood** | Timed and situational moodlets (*Favorite meal +20*, *Wet fur −15*, *If I fits, I sits +15*) combine with needs into a mood from *Miserable* to *Ecstatic*. A happy cat learns faster. |
-| **Wishes** | Up to three at a time, shaped by traits and needs. Granting one pays coins and gives a mood boost. |
+| **Wishes** | Up to three at a time, shaped by traits and needs. Granting one pays coins, happiness and a mood boost. |
+| **Aspirations** | Pick a lifelong dream: Master Hunter, Social Butterfly, Fashion Icon, Explorer or Living Large. Each has four milestones and ends with a unique trait. |
+| **Happiness and rewards** | Wishes, milestones, daily goals and time spent joyful earn happiness points. Spend them on permanent reward traits (Steel Bladder, Quick Learner, Lucky Paws…) or potions. |
+| **Adventures** | Send the cat to the garden, rooftops, park or forest for 10–120 real minutes. It comes back with a story, coins, treasures and skill XP. The outcome depends on skills, traits and how well it was cared for. |
+| **Neighbors** | Six neighbor cats with their own personalities drop by. Play, groom, share a treat or hiss; trait compatibility decides how it goes. Friends can be invited back. |
+| **Daily goals** | Three fresh goals every day, plus a bonus for finishing all three. |
 | **Interactions** | A radial menu with chat, boop, yarn ball, brush, treat, belly rub (a gamble), a laser pointer the cat chases, a camera and tricks. Or stroke the cat to pet it, but not too much. |
 | **Free will** | It acts on how it feels: begs at the bowl when hungry, comes over and meows when lonely, grooms when dirty, curls up when tired, sulks in a corner when annoyed and chases its tail when bored. It also walks to the window, sunbeam, cat tree, fishbowl, rug or a delivery box, knocks books off the shelf and gets the zoomies at night. Each arrival feeds a moodlet back into the simulation. |
 | **Clickable room** | Every object has a label and does something. The clock shows the real time; the lamp, fairy lights and disco ball switch on and off. |
 | **Collections** | 24 treasures in 4 sets, with common, rare and legendary finds. Completing a set unlocks decor you can't buy. A mood album asks you to photograph all 11 moods. |
 | **Progression** | Kitten → junior → adult, levels, four skills, five tricks, a bond from *Stranger* to *Soulmate*, three mini-games, a shop with 12 wearables, 5 wallpapers and furniture that affects the simulation, 24 achievements, a daily streak and a diary written by the cat. |
 | **Living window** | The real sky for your local time, a sun and moon on an arc, seasonal weather, and city windows that light up at night. |
+
+<p>
+  <img src="docs/neighbors.png" width="49%" alt="A neighbor cat visiting">
+  <img src="docs/aspirations.png" width="49%" alt="Aspiration milestones">
+</p>
 
 <p>
   <img src="docs/interactions.png" width="49%" alt="Radial interaction menu">
@@ -49,7 +59,8 @@ src/
 │   ├── mutate.ts           draft helpers shared by actions (xp, bond, moodlets, treasures)
 │   ├── tick.ts             time passing: decay, autonomy, random events, wishes
 │   ├── wishes.ts           wish generation and granting
-│   ├── actions/            care · play · home (shop, items, daily)
+│   ├── actions/            care · play · home (shop, items, daily) · life (aspirations, rewards, adventures, neighbors)
+│   ├── goals.ts            aspiration and daily goal progress
 │   ├── save.ts             migration from every save version
 │   └── content/            data: traits, food, interactions, moodlets, items, achievements, treasures, tricks
 ├── ui/
@@ -67,11 +78,11 @@ src/
 
 **Thin, decoupled UI.** Feature modules (`pie`, `laser`, `objects`, `eventFx`) depend only on a small `AppCtx` interface and a `HomeScene` getter, not on each other. `app.ts` is the only place that wires them together.
 
-**Tests.** 78 unit tests (Vitest) cover the simulation, the store, sky math and i18n.
+**Tests.** 91 unit tests (Vitest) cover the simulation, the store, sky math and i18n.
 
 ## Tech
 
-- TypeScript (strict), Vite. No framework, no runtime dependencies beyond self-hosted variable fonts. About 50 KB of JS gzipped.
+- TypeScript (strict), Vite. No framework, no runtime dependencies beyond self-hosted variable fonts. About 60 KB of JS gzipped.
 - A procedural SVG cat: coat patterns clipped to body shapes, eyelids that drive blinking and 12 expressions, and pupils that follow the cursor through CSS custom properties, so the SVG never re-renders for that.
 - A responsive scene that is a size container: everything is sized in `cqh` units and rearranged with `@container (aspect-ratio < 0.9)` on phones.
 - A glass UI over an illustrated world: OKLCH color mixing for need bars, a radial menu placed with CSS `cos()` and `sin()`, `@property` animations, a mesh-gradient background with SVG grain, light and dark themes.

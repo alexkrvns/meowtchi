@@ -14,6 +14,14 @@ import {
   type TreasureId,
   type TrickId,
   type WishKind,
+  type AspirationId,
+  type RewardTraitId,
+  type AdventureId,
+  type AdventureOutcome,
+  type NeighborId,
+  type SocialId,
+  type FriendTier,
+  type PotionId,
 } from './content';
 
 export type StatKey = 'hunger' | 'fun' | 'energy' | 'hygiene' | 'social' | 'bladder';
@@ -108,6 +116,8 @@ export interface Counters {
   treasures: number;
   photos: number;
   tricks: number;
+  adventures: number;
+  socials: number;
 }
 
 export type DiaryKind =
@@ -126,7 +136,10 @@ export type DiaryKind =
   | 'accident'
   | 'treasure'
   | 'set'
-  | 'trick';
+  | 'trick'
+  | 'aspiration'
+  | 'adventure'
+  | 'friend';
 
 export interface DiaryEntry {
   at: number;
@@ -142,8 +155,16 @@ export interface Room {
   boxUntil: number;
 }
 
+export interface DailyGoal {
+  key: keyof Counters;
+  start: number;
+  n: number;
+  emoji: string;
+  done: boolean;
+}
+
 export interface GameState {
-  version: 4;
+  version: 5;
   cat: Cat | null;
   coins: number;
   owned: ItemId[];
@@ -160,6 +181,14 @@ export interface GameState {
   collection: Partial<Record<TreasureId, number>>;
   album: Partial<Record<Mood, number>>;
   tricks: Partial<Record<TrickId, number>>;
+  points: number;
+  aspiration: AspirationId | null;
+  aspirationTiers: Partial<Record<AspirationId, number>>;
+  rewardTraits: RewardTraitId[];
+  adventure: { id: AdventureId; startedAt: number; endsAt: number } | null;
+  friends: Partial<Record<NeighborId, number>>;
+  visitor: { id: NeighborId; until: number } | null;
+  dailyGoals: DailyGoal[];
   lastTick: number;
 }
 
@@ -177,7 +206,11 @@ export type DeniedReason =
   | 'clean'
   | 'again'
   | 'notLearned'
-  | 'moody';
+  | 'moody'
+  | 'away'
+  | 'noPoints'
+  | 'busy'
+  | 'notFriend';
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; coins: number }
@@ -210,7 +243,20 @@ export type GameEvent =
   | { type: 'trickPractice'; trick: TrickId; progress: number; success: boolean }
   | { type: 'trickLearned'; trick: TrickId }
   | { type: 'trick'; trick: TrickId; coins: number }
-  | { type: 'activity'; id: ActivityId };
+  | { type: 'activity'; id: ActivityId }
+  | { type: 'points'; amount: number }
+  | { type: 'aspirationTier'; id: AspirationId; tier: number; points: number }
+  | { type: 'aspirationDone'; id: AspirationId; trait: RewardTraitId }
+  | { type: 'adventureStart'; id: AdventureId }
+  | { type: 'adventureBack'; id: AdventureId; outcome: AdventureOutcome; coins: number; treasures: TreasureId[]; story: number }
+  | { type: 'visitor'; id: NeighborId; first: boolean }
+  | { type: 'visitorLeft'; id: NeighborId }
+  | { type: 'social'; id: NeighborId; action: SocialId; delta: number; accepted: boolean }
+  | { type: 'friendTier'; id: NeighborId; tier: FriendTier }
+  | { type: 'dailyGoal'; index: number }
+  | { type: 'dailyAll' }
+  | { type: 'reward'; id: RewardTraitId }
+  | { type: 'potion'; id: PotionId };
 
 export interface ActionResult {
   state: GameState;
@@ -241,6 +287,10 @@ export const MOOD_COIN_BONUS = 1.25;
 export const GIFT_CHANCE_PER_MIN = 0.02;
 export const EVENT_CHANCE_PER_MIN = 0.03;
 export const TREASURE_CHANCE_PER_MIN = 0.015;
+export const VISIT_CHANCE_PER_MIN = 0.02;
+export const VISIT_MINUTES = 6;
+export const JOY_POINTS_PER_MIN = 1;
+export const WISH_POINTS = 50;
 export const LITTER_FULL = 5;
 export const MAX_WISHES = 3;
 export const DIARY_LIMIT = 80;

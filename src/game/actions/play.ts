@@ -37,6 +37,7 @@ const miserable = (state: GameState, now: number): boolean => moodLevel(moodScor
 
 export function canPlay(state: GameState, now: number = state.lastTick): DeniedReason | null {
   if (!state.cat) return 'noCat';
+  if (state.adventure) return 'away';
   if (state.cat.asleep) return 'asleep';
   if (miserable(state, now)) return 'moody';
   if (state.cat.feelings.annoyance >= 70) return 'grumpy';
@@ -63,6 +64,7 @@ export function gameReward(state: GameState, game: GameId, score: number, now: n
 
 export function finishGame(state: GameState, game: GameId, result: GameResult, now: number, rng: Rng = Math.random): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     const score = Math.max(0, Math.floor(result.score));
     const mods = modsOf(s);
     s.cat.energy = clamp(s.cat.energy - GAME_ENERGY_COST);
@@ -101,6 +103,7 @@ export const trickLearned = (state: GameState, id: TrickId): boolean => (state.t
 
 export function practiceTrick(state: GameState, id: TrickId, now: number, rng: Rng = Math.random): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     const trick = TRICKS[id];
     if (s.cat.asleep) return 'asleep';
     if (s.cat.level < trick.level) return 'locked';
@@ -128,6 +131,7 @@ export function practiceTrick(state: GameState, id: TrickId, now: number, rng: R
 
 export function performTrick(state: GameState, id: TrickId, now: number): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     if (s.cat.asleep) return 'asleep';
     if (!trickLearned(s, id)) return 'notLearned';
     if (overload(s, events, 10, now)) return;

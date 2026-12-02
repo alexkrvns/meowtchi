@@ -33,6 +33,7 @@ import {
 
 export function feed(state: GameState, foodId: FoodId, now: number): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     const food = FOODS[foodId];
     if (s.cat.asleep) return 'asleep';
     if (s.cat.level < food.level) return 'locked';
@@ -66,6 +67,7 @@ export function feed(state: GameState, foodId: FoodId, now: number): ActionResul
 
 export function pet(state: GameState, now: number): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     const cat = s.cat;
     s.counters.petted += 1;
     if (cat.asleep) {
@@ -88,6 +90,7 @@ export function pet(state: GameState, now: number): ActionResult {
 
 export function interact(state: GameState, id: InteractionId, now: number, rng: Rng = Math.random): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     const cat = s.cat;
     const it = INTERACTIONS[id] as (typeof INTERACTIONS)[InteractionId] & { price?: number; needEnergy?: number };
     if (cat.asleep) return 'asleep';
@@ -133,6 +136,7 @@ export function interact(state: GameState, id: InteractionId, now: number, rng: 
 
 export function wash(state: GameState, now: number): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     if (s.cat.asleep) return 'asleep';
     const penalty = modsOf(s).washPenalty;
     s.cat.hygiene = clamp(s.cat.hygiene + 50);
@@ -157,6 +161,7 @@ export function cleanLitter(state: GameState, now: number): ActionResult {
 
 export function toggleSleep(state: GameState, now: number): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     if (s.cat.asleep) {
       s.cat.asleep = false;
       return;
@@ -169,6 +174,7 @@ export function toggleSleep(state: GameState, now: number): ActionResult {
 
 export function takePhoto(state: GameState, now: number): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     const mood = moodOf(s.cat);
     const isNew = !s.album[mood];
     s.album[mood] = now;
@@ -180,6 +186,7 @@ export function takePhoto(state: GameState, now: number): ActionResult {
 
 export function doActivity(state: GameState, id: ActivityId, now: number): ActionResult {
   return act(state, now, (s, events) => {
+    if (s.adventure) return 'away';
     const a = ACTIVITIES[id];
     if (s.cat.asleep) return 'asleep';
     if (s.cat.moodlets.some((m) => m.id === a.moodlet && m.until > now)) return 'again';

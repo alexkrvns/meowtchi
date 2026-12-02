@@ -19,6 +19,8 @@ import {
 import {
   grantWishes,
 } from '../wishes';
+import { makeDailyGoals } from './life';
+import type { Rng } from '../types';
 
 export function buy(state: GameState, id: ItemId, now: number): ActionResult {
   return act(state, now, (s, events) => {
@@ -56,7 +58,7 @@ export const isInUse = (state: GameState, id: ItemId): boolean => {
   return state.cat?.outfit[kind] === id;
 };
 
-export function claimDaily(state: GameState, now: number): ActionResult {
+export function claimDaily(state: GameState, now: number, rng: Rng = Math.random): ActionResult {
   return act(state, now, (s, events) => {
     const today = dayKey(now);
     if (s.daily.day === today) return 'alreadyOwned';
@@ -64,6 +66,7 @@ export function claimDaily(state: GameState, now: number): ActionResult {
     s.daily.streak = s.daily.day === yesterday ? s.daily.streak + 1 : 1;
     s.daily.day = today;
     const coins = 10 + 5 * Math.min(s.daily.streak, 7);
+    s.dailyGoals = makeDailyGoals(s.counters, rng);
     s.coins += coins;
     events.push({ type: 'daily', streak: s.daily.streak, coins });
   });

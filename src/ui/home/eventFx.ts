@@ -1,9 +1,10 @@
 import { sfx } from '../../core/audio';
 import { t, tk } from '../../core/i18n';
 import type { Origin } from '../../core/store';
-import { ACHIEVEMENTS, INTERACTIONS, TREASURES, TREASURE_SETS, TRICKS, type InteractionId } from '../../game/content';
+import { ACHIEVEMENTS, ADVENTURES, ASPIRATIONS, INTERACTIONS, NEIGHBORS, POTIONS, REWARD_TRAITS, TREASURES, TREASURE_SETS, TRICKS, type InteractionId } from '../../game/content';
 import type { GameEvent } from '../../game';
-import { vibrate } from '../lib/dom';
+import { h, vibrate } from '../lib/dom';
+import { coinSvg } from '../lib/icons';
 import { burst, confetti, floatUp } from '../lib/effects';
 import { banner, scratchMarks, toast, treasureCard } from '../lib/feedback';
 import type { AppCtx, HomeScene } from './context';
@@ -18,6 +19,30 @@ const INTERACTION_SOUND: Record<InteractionId, () => void> = {
   bellyRub: () => sfx.purr(),
   laser: () => {},
 };
+
+function adventureCard(e: Extract<GameEvent, { type: 'adventureBack' }>): void {
+  const a = ADVENTURES[e.id];
+  const el = h(
+    'div',
+    { class: 'adv-result' },
+    h(
+      'div',
+      { class: `adv-result-card outcome-${e.outcome}` },
+      h('span', { class: 'adv-result-emoji' }, a.emoji),
+      h('small', { class: 'kicker' }, tk(`adv.${e.id}`)),
+      h('h3', null, tk(`adv.result.${e.outcome}`)),
+      h('p', { class: 'adv-story' }, tk(`story.${e.outcome}.${e.story}`)),
+      h(
+        'div',
+        { class: 'adv-loot' },
+        h('span', { class: 'loot', html: `${coinSvg()} +${e.coins}` }),
+        ...e.treasures.map((id) => h('span', { class: 'loot', title: tk(`tr.${id}`) }, TREASURES[id].emoji)),
+      ),
+      h('button', { class: 'btn primary', onclick: () => el.remove() }, t('adv.collect')),
+    ),
+  );
+  document.body.append(el);
+}
 
 export function createEventFx(ctx: AppCtx, scene: () => HomeScene | null): (event: GameEvent, origin?: Origin) => void {
   let lastPurr = 0;
@@ -154,6 +179,53 @@ export function createEventFx(ctx: AppCtx, scene: () => HomeScene | null): (even
         sfx.pop();
         s?.actor.request('box', 15000);
         return toast(t('toast.box', { name }), '📦');
+      case 'points':
+        return floatUp(c.x, c.y - 120, `🌟 +${e.amount}`, 'stat-up');
+      case 'aspirationTier':
+        celebrate(tk(`asp.${e.id}`), t('goals.tier', { tier: e.tier }), ASPIRATIONS[e.id].emoji);
+        return toast(t('toast.aspirationTier', { tier: e.tier, points: e.points }), '🌟');
+      case 'aspirationDone':
+        celebrate(t('goals.reward'), tk(`rt.${e.trait}`), REWARD_TRAITS[e.trait].emoji);
+        return toast(t('toast.aspirationDone', { trait: tk(`rt.${e.trait}`) }), '🏆');
+      case 'adventureStart':
+        sfx.meow();
+        return toast(t('toast.adventureStart', { name, place: tk(`adv.${e.id}`).toLowerCase() }), ADVENTURES[e.id].emoji);
+      case 'adventureBack':
+        if (e.outcome === 'great') confetti();
+        sfx.meow();
+        return adventureCard(e);
+      case 'visitor':
+        sfx.meow();
+        return toast(t(e.first ? 'toast.visitorNew' : 'toast.visitor', { friend: NEIGHBORS[e.id].name }), '🐱');
+      case 'visitorLeft':
+        return toast(t('toast.visitorLeft', { friend: NEIGHBORS[e.id].name }), '👋');
+      case 'social': {
+        const friend = NEIGHBORS[e.id].name;
+        s?.visitor?.react(e.action === 'hiss' ? 'grumpy' : e.accepted ? 'loving' : 'grumpy');
+        if (e.action === 'hiss') sfx.hiss();
+        else if (e.accepted) sfx.purr();
+        else sfx.nope();
+        const v = s?.visitor?.center();
+        if (v) floatUp(v.x, v.y - 60, `${e.delta > 0 ? '💗 +' : '💔 '}${e.delta}`, e.delta > 0 ? 'stat-up' : 'stat-down');
+        return toast(t(e.action === 'hiss' ? 'toast.socialHiss' : e.accepted ? 'toast.socialYes' : 'toast.socialNo', { friend }), e.accepted && e.action !== 'hiss' ? '💗' : '😾');
+      }
+      case 'friendTier':
+        sfx.levelUp();
+        burst(c.x, c.y - 60, ['💛', '🐱', '✨'], 6);
+        return toast(t('toast.friendTier', { friend: NEIGHBORS[e.id].name, tier: t(`friend.${e.tier}`) }), '🤝');
+      case 'dailyGoal':
+        sfx.coin();
+        return toast(t('toast.dailyGoal'), ctx.state.dailyGoals[e.index]?.emoji ?? '✅');
+      case 'dailyAll':
+        celebrate(t('goals.tab.today'), '3/3', '🎁');
+        return toast(t('toast.dailyAll'), '🎁');
+      case 'reward':
+        celebrate(t('goals.traits'), tk(`rt.${e.id}`), REWARD_TRAITS[e.id].emoji);
+        return toast(t('toast.reward', { trait: tk(`rt.${e.id}`) }), REWARD_TRAITS[e.id].emoji);
+      case 'potion':
+        sfx.levelUp();
+        burst(c.x, c.y - 60, [POTIONS[e.id].emoji, '✨'], 6);
+        return toast(t('toast.potion', { potion: tk(`potion.${e.id}`) }), POTIONS[e.id].emoji);
       case 'moodlet':
       case 'denied':
         return;

@@ -46,6 +46,8 @@ import { burst } from '../lib/effects';
 import { icon, type IconName } from '../lib/icons';
 import { GAME_EMOJI, bondBar, moodMeter, moodletChips, needBars, priceTag, skillList, wishCards } from './panels';
 import { FURNITURE_SVG } from '../scene/room';
+import { NEIGHBORS, type NeighborId } from '../../game/content';
+import { adventuresSection, friendsSheet, goalsSheet } from './lifeSheets';
 
 export interface SheetView {
   title: string;
@@ -80,6 +82,10 @@ export function buildSheet(kind: SheetKind, ctx: AppCtx): SheetView {
       return { title: t('collection.title'), body: collectionsSheet(ctx) };
     case 'tricks':
       return { title: t('tricks.title'), body: tricksSheet(ctx) };
+    case 'goals':
+      return { title: t('goals.title'), body: goalsSheet(ctx) };
+    case 'friends':
+      return { title: t('friends.title'), body: friendsSheet(ctx) };
   }
 }
 
@@ -125,6 +131,10 @@ function foodSheet(ctx: AppCtx): HTMLElement {
 }
 
 function playSheet(ctx: AppCtx): HTMLElement {
+  return h('div', null, h('h4', { class: 'sheet-sub' }, t('play.title')), gamesList(ctx), adventuresSection(ctx));
+}
+
+function gamesList(ctx: AppCtx): HTMLElement {
   return h(
     'div',
     { class: 'game-list' },
@@ -303,6 +313,7 @@ function moreSheet(ctx: AppCtx): HTMLElement {
     { class: 'care-list' },
     item('paw', t('action.profile'), `${t(`stage.${stageOf(ctx.state.cat?.level ?? 1)}`)} · ${t('lvl', { level: ctx.state.cat?.level ?? 1 })}`, 'profile', 'coral'),
     item('gift', t('action.collections'), `${Object.keys(ctx.state.collection).length}/24 · 📸 ${Object.keys(ctx.state.album).length}/11`, 'collections', 'mint'),
+    item('heart', t('action.friends'), `${Object.keys(ctx.state.friends).length}/6`, 'friends', 'coral'),
     item('star', t('action.tricks'), `${TRICK_IDS.filter((id) => trickLearned(ctx.state, id)).length}/${TRICK_IDS.length} ${t('tricks.learned').toLowerCase()}`, 'tricks', 'sky'),
     item('trophy', t('action.awards'), t('awards.progress', { done, total: ACHIEVEMENT_IDS.length }), 'awards', 'gold'),
     item('book', t('action.diary'), `${ctx.state.diary.length} ✎`, 'diary', 'violet'),
@@ -346,6 +357,15 @@ export function diaryText(e: DiaryEntry): string {
   if (e.kind === 'treasure') params.item = tk(`tr.${d.id}`).toLowerCase();
   if (e.kind === 'set') params.set = tk(`set.${d.set}`).toLowerCase();
   if (e.kind === 'trick') params.trick = tk(`trick.${d.trick}`).toLowerCase();
+  if (e.kind === 'adventure') {
+    params.place = tk(`adv.${d.id}`).toLowerCase();
+    params.outcome = tk(`outcome.${d.outcome}`);
+  }
+  if (e.kind === 'aspiration') params.aspiration = tk(`asp.${d.id}`);
+  if (e.kind === 'friend') {
+    params.friend = NEIGHBORS[d.id as NeighborId]?.name ?? String(d.id);
+    params.tier = tk(`friend.${d.tier}`) + 's';
+  }
   return tk(`diary.${e.kind}`, params);
 }
 
@@ -366,6 +386,9 @@ const DIARY_ICON: Record<DiaryEntry['kind'], string> = {
   treasure: '💎',
   set: '🗃️',
   trick: '🎪',
+  adventure: '🧭',
+  aspiration: '🌟',
+  friend: '🐱',
 };
 
 function diarySheet(state: GameState): HTMLElement {

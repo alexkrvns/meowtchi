@@ -353,7 +353,7 @@ describe('migrate', () => {
       cat: { name: 'Old', fur: 'gray', eyes: 'blue', hunger: 50, fun: 60, energy: 70, hygiene: 80, xp: 5, level: 2, adoptedAt: T0, asleep: false, accessory: 'glasses' },
     };
     const s = migrate(v1)!;
-    expect(s.version).toBe(4);
+    expect(s.version).toBe(5);
     expect(s.owned).toEqual(['bow', 'glasses']);
     expect(s.cat!.outfit.face).toBe('glasses');
     expect(s.cat!.level).toBe(2);

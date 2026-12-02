@@ -2,6 +2,7 @@ import type { TrickId } from '../../game/content';
 import type { ActionResult, GameId, GameState } from '../../game';
 import type { CatActor } from '../scene/actor';
 import type { RoomView } from '../scene/room';
+import type { Visitor } from '../scene/visitor';
 
 export type SheetKind =
   | 'food'
@@ -14,7 +15,9 @@ export type SheetKind =
   | 'profile'
   | 'status'
   | 'collections'
-  | 'tricks';
+  | 'tricks'
+  | 'goals'
+  | 'friends';
 
 export type Reaction = 'purr' | 'hiss' | 'eat' | 'grumpy' | 'tired';
 
@@ -35,6 +38,7 @@ export interface AppCtx {
 export interface HomeScene {
   readonly room: RoomView;
   readonly actor: CatActor;
+  readonly visitor: Visitor | null;
   react(face: Reaction, ms: number): void;
   catCenter(): { x: number; y: number };
   isBusy(): boolean;

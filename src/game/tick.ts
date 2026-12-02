@@ -32,6 +32,10 @@ import {
 import {
   makeWish,
 } from './wishes';
+import { resolveAdventure, spawnVisitor } from './actions/life';
+import { checkProgress } from './mutate';
+import { moodLevel, moodScore } from './rules';
+import { JOY_POINTS_PER_MIN, VISIT_CHANCE_PER_MIN } from './types';
 
 export function tick(state: GameState, now: number, rng: Rng = Math.random): ActionResult {
   if (!state.cat) return { state: { ...state, lastTick: now }, events: [] };
@@ -58,6 +62,7 @@ export function tick(state: GameState, now: number, rng: Rng = Math.random): Act
   if (!cat.asleep) f.boredom = clamp(f.boredom + BOREDOM_PER_MIN * mods.boredom * minutes);
   if (cat.fun < 30 || cat.social < 15) cat.bond = clamp(cat.bond - 0.1 * minutes);
   cat.moodlets = cat.moodlets.filter((m) => m.until > now);
+  const away = draft.adventure !== null;
 
   if (cat.asleep) {
     cat.energy = clamp(cat.energy + SLEEP_ENERGY_PER_MIN * mods.sleepRate * minutes);
@@ -68,13 +73,14 @@ export function tick(state: GameState, now: number, rng: Rng = Math.random): Act
     }
   } else {
     cat.energy = clamp(cat.energy - decay('energy'));
-    if (cat.energy < DOZE_ENERGY) {
+    if (cat.energy < DOZE_ENERGY && !away) {
       cat.asleep = true;
       events.push({ type: 'fellAsleep' });
     }
   }
 
-  if (cat.bladder < 18 && (!cat.asleep || cat.bladder < 4)) {
+  if (away && cat.bladder < 18) cat.bladder = 100;
+  else if (cat.bladder < 18 && (!cat.asleep || cat.bladder < 4)) {
     cat.bladder = 100;
     if (draft.room.litter >= LITTER_FULL) {
       draft.room.puddle = true;
@@ -88,7 +94,7 @@ export function tick(state: GameState, now: number, rng: Rng = Math.random): Act
     }
   }
 
-  if (!cat.asleep && minutes > 0) {
+  if (!cat.asleep && !away && minutes > 0) {
     if (cat.bond >= 55 && cat.fun >= 60 && rng() < 1 - (1 - GIFT_CHANCE_PER_MIN) ** minutes) {
       const coins = 5 + Math.floor(rng() * 11);
       draft.coins += coins;
@@ -129,7 +135,18 @@ export function tick(state: GameState, now: number, rng: Rng = Math.random): Act
     draft.nextWishAt = now + (3 + Math.floor(rng() * 5)) * MIN;
   }
 
+  if (draft.adventure && now >= draft.adventure.endsAt) resolveAdventure(draft, events, rng, now);
+  if (draft.visitor && now >= draft.visitor.until) {
+    events.push({ type: 'visitorLeft', id: draft.visitor.id });
+    draft.visitor = null;
+  } else if (!draft.visitor && !draft.adventure && !cat.asleep && minutes > 0 && rng() < 1 - (1 - VISIT_CHANCE_PER_MIN) ** minutes) {
+    spawnVisitor(draft, events, rng, now);
+  }
+  const level = moodLevel(moodScore(draft, now));
+  if (level === 'joyful' || level === 'ecstatic') draft.points += JOY_POINTS_PER_MIN * minutes;
+
   draft.lastTick = now;
   checkAchievements(draft, events, now);
+  checkProgress(draft, events, now);
   return { state: draft, events };
 }

@@ -1,14 +1,15 @@
 import { sfx } from '../../core/audio';
-import { tk } from '../../core/i18n';
-import { INTERACTIONS, INTERACTION_IDS } from '../../game/content';
-import { interact, takePhoto } from '../../game';
+import { t, tk } from '../../core/i18n';
+import { INTERACTIONS, INTERACTION_IDS, NEIGHBORS, SOCIALS, SOCIAL_IDS } from '../../game/content';
+import { interact, socialize, takePhoto } from '../../game';
 import { h } from '../lib/dom';
 import { photoFlash } from '../lib/feedback';
 import { coinSvg } from '../lib/icons';
+import type { Visitor } from '../scene/visitor';
 import type { AppCtx, HomeScene } from './context';
 
 interface PieEntry {
-  id: string;
+  label: string;
   emoji: string;
   price?: number;
   run: (e: MouseEvent) => void;
@@ -16,6 +17,7 @@ interface PieEntry {
 
 export interface PieMenu {
   open(): void;
+  openSocial(visitor: Visitor): void;
   close(): void;
   readonly isOpen: boolean;
 }
@@ -23,39 +25,13 @@ export interface PieMenu {
 export function createPie(ctx: AppCtx, scene: () => HomeScene | null, startLaser: () => void): PieMenu {
   let el: HTMLElement | null = null;
 
-  const entries = (): PieEntry[] => [
-    ...INTERACTION_IDS.filter((id) => id !== 'laser').map((id) => ({
-      id,
-      emoji: INTERACTIONS[id].emoji,
-      price: (INTERACTIONS[id] as { price?: number }).price,
-      run: (e: MouseEvent) => ctx.dispatch(interact(ctx.state, id, ctx.now()), { x: e.clientX, y: e.clientY }),
-    })),
-    { id: 'laser', emoji: '🔴', run: startLaser },
-    {
-      id: 'photo',
-      emoji: '📸',
-      run: () => {
-        photoFlash();
-        sfx.pop();
-        ctx.dispatch(takePhoto(ctx.state, ctx.now()));
-      },
-    },
-    { id: 'tricks', emoji: '🎪', run: () => ctx.openSheet('tricks') },
-  ];
-
   const close = (): void => {
     el?.remove();
     el = null;
   };
 
-  const open = (): void => {
-    const s = scene();
-    const cat = ctx.state.cat;
-    if (!s || !cat) return;
+  const show = (center: { x: number; y: number }, title: string, list: PieEntry[]): void => {
     close();
-    s.actor.hold(8000);
-    const c = s.catCenter();
-    const list = entries();
     const items = list.map((entry, i) =>
       h(
         'button',
@@ -69,21 +45,61 @@ export function createPie(ctx: AppCtx, scene: () => HomeScene | null, startLaser
           },
         },
         h('span', { class: 'pie-emoji' }, entry.emoji),
-        h('span', { class: 'pie-label' }, tk(`int.${entry.id}`)),
+        h('span', { class: 'pie-label' }, entry.label),
         entry.price ? h('span', { class: 'pie-price', html: `${coinSvg()}${entry.price}` }) : null,
       ),
     );
     el = h(
       'div',
-      { class: 'pie', style: { '--cx': `${c.x}px`, '--cy': `${c.y}px` }, onclick: close },
-      h('div', { class: 'pie-ring' }, h('div', { class: 'pie-center' }, cat.name), ...items),
+      { class: 'pie', style: { '--cx': `${center.x}px`, '--cy': `${center.y}px` }, onclick: close },
+      h('div', { class: 'pie-ring' }, h('div', { class: 'pie-center' }, title), ...items),
     );
     document.body.append(el);
     sfx.pop();
   };
 
+  const open = (): void => {
+    const s = scene();
+    const cat = ctx.state.cat;
+    if (!s || !cat || ctx.state.adventure) return;
+    s.actor.hold(8000);
+    show(s.catCenter(), cat.name, [
+      ...INTERACTION_IDS.filter((id) => id !== 'laser').map((id) => ({
+        label: tk(`int.${id}`),
+        emoji: INTERACTIONS[id].emoji,
+        price: (INTERACTIONS[id] as { price?: number }).price,
+        run: (e: MouseEvent) => ctx.dispatch(interact(ctx.state, id, ctx.now()), { x: e.clientX, y: e.clientY }),
+      })),
+      { label: tk('int.laser'), emoji: '🔴', run: startLaser },
+      {
+        label: tk('int.photo'),
+        emoji: '📸',
+        run: () => {
+          photoFlash();
+          sfx.pop();
+          ctx.dispatch(takePhoto(ctx.state, ctx.now()));
+        },
+      },
+      { label: tk('int.tricks'), emoji: '🎪', run: () => ctx.openSheet('tricks') },
+    ]);
+  };
+
+  const openSocial = (visitor: Visitor): void => {
+    show(
+      visitor.center(),
+      NEIGHBORS[visitor.id].name,
+      SOCIAL_IDS.map((id) => ({
+        label: t(`social.${id}`),
+        emoji: SOCIALS[id].emoji,
+        price: SOCIALS[id].price,
+        run: (e: MouseEvent) => ctx.dispatch(socialize(ctx.state, id, ctx.now()), { x: e.clientX, y: e.clientY }),
+      })),
+    );
+  };
+
   return {
     open,
+    openSocial,
     close,
     get isOpen() {
       return el !== null;

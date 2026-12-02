@@ -11,6 +11,7 @@ import {
   type MoodletId,
   type Stage,
   type TraitId,
+  REWARD_TRAITS,
 } from './content';
 import {
   MIN,
@@ -38,7 +39,7 @@ export const dayKey = (now: number): string => {
 
 export function createInitialState(now: number): GameState {
   return {
-    version: 4,
+    version: 5,
     cat: null,
     coins: STARTING_COINS,
     owned: [],
@@ -60,6 +61,8 @@ export function createInitialState(now: number): GameState {
       treasures: 0,
       photos: 0,
       tricks: 0,
+      adventures: 0,
+      socials: 0,
     },
     plays: { mouseHunt: 0, fishRain: 0, memory: 0 },
     best: { mouseHunt: 0, fishRain: 0, memory: 0 },
@@ -71,6 +74,14 @@ export function createInitialState(now: number): GameState {
     collection: {},
     album: {},
     tricks: {},
+    points: 0,
+    aspiration: null,
+    aspirationTiers: {},
+    rewardTraits: [],
+    adventure: null,
+    friends: {},
+    visitor: null,
+    dailyGoals: [],
     lastTick: now,
   };
 }
@@ -123,6 +134,7 @@ export function modsOf(state: GameState): Mods {
   const patches = [
     ...(state.cat?.traits ?? []).map((id) => TRAITS[id].mods),
     ...state.room.furniture.map((id) => ITEMS[id].mods ?? {}),
+    ...state.rewardTraits.map((id) => REWARD_TRAITS[id].mods),
   ];
   return combineMods(patches);
 }

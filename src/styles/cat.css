@@ -396,3 +396,26 @@
     rotate: 360deg;
   }
 }
+
+.actor.visitor {
+  z-index: 2;
+}
+
+.actor.visitor .cat-host {
+  cursor: pointer;
+}
+
+.name-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -2%;
+  translate: -50% 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #2a2140;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}

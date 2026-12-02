@@ -30,7 +30,7 @@ import {
 export function migrate(raw: unknown): GameState | null {
   if (!raw || typeof raw !== 'object') return null;
   const v = raw as Record<string, unknown>;
-  if (typeof v.lastTick !== 'number' || typeof v.coins !== 'number' || ![1, 2, 3, 4].includes(v.version as number)) return null;
+  if (typeof v.lastTick !== 'number' || typeof v.coins !== 'number' || ![1, 2, 3, 4, 5].includes(v.version as number)) return null;
   const base = createInitialState(v.lastTick);
   base.coins = v.coins;
   base.owned = (Array.isArray(v.owned) ? v.owned : []).filter((id): id is ItemId => typeof id === 'string' && id in ITEMS);
@@ -44,6 +44,16 @@ export function migrate(raw: unknown): GameState | null {
   Object.assign(base.daily, obj(v.daily));
   Object.assign(base.room, obj(v.room));
   if (Array.isArray(v.diary)) base.diary = v.diary as DiaryEntry[];
+  if ((v.version as number) >= 5) {
+    base.points = typeof v.points === 'number' ? v.points : 0;
+    base.aspiration = (v.aspiration as GameState['aspiration']) ?? null;
+    base.aspirationTiers = obj(v.aspirationTiers) as GameState['aspirationTiers'];
+    base.rewardTraits = Array.isArray(v.rewardTraits) ? (v.rewardTraits as GameState['rewardTraits']) : [];
+    base.adventure = (v.adventure as GameState['adventure']) ?? null;
+    base.friends = obj(v.friends) as GameState['friends'];
+    base.visitor = (v.visitor as GameState['visitor']) ?? null;
+    base.dailyGoals = Array.isArray(v.dailyGoals) ? (v.dailyGoals as GameState['dailyGoals']) : [];
+  }
   if ((v.version as number) >= 4) {
     base.collection = obj(v.collection) as GameState['collection'];
     base.album = obj(v.album) as GameState['album'];

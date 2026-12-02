@@ -25,6 +25,8 @@ import {
   type Rng,
   type Wish,
 } from './types';
+import { addPoints } from './mutate';
+import { WISH_POINTS } from './types';
 
 export interface WishTrigger {
   kind: WishKind;
@@ -46,6 +48,7 @@ export function grantWishes(s: Draft, events: GameEvent[], trigger: WishTrigger,
   s.cat.fun = clamp(s.cat.fun + 10);
   addMoodlet(s, events, 'wishGranted', now);
   events.push({ type: 'wishGranted', wish: hit });
+  addPoints(s, events, WISH_POINTS);
   addXp(s, events, 8, now);
 }
 

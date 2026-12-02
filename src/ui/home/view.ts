@@ -1,6 +1,6 @@
 import { isMuted, setMuted, sfx } from '../../core/audio';
 import { randomThought, t } from '../../core/i18n';
-import { stageOf, type ItemId } from '../../game/content';
+import { ADVENTURES, stageOf, type ItemId } from '../../game/content';
 import { moodLevel, moodOf, moodScore, moodletsOf, pet, xpToNext, type Cat } from '../../game';
 import { h, patch } from '../lib/dom';
 import { centerOf, floatUp } from '../lib/effects';
@@ -9,6 +9,7 @@ import { attachLook } from '../lib/look';
 import { CatActor, type Spot } from '../scene/actor';
 import { catSvg, type Face } from '../scene/catSvg';
 import { createRoom, type RoomObject, type RoomView } from '../scene/room';
+import { Visitor } from '../scene/visitor';
 import type { AppCtx, HomeScene, Reaction, SheetKind } from './context';
 import { MOOD_COLOR, bondBar, gemSvg, moodMeter, moodletChips, needBars, needRings, skillList, wishCards } from './panels';
 
@@ -19,6 +20,7 @@ export interface HomeHandlers {
   onObject(act: RoomObject, e: MouseEvent): void;
   onArrive(spot: Spot): void;
   openPie(): void;
+  openSocial(visitor: Visitor): void;
   onReset(): void;
   isQuiet(): boolean;
 }
@@ -29,7 +31,9 @@ export class HomeView implements HomeScene {
   readonly room: RoomView;
   readonly actor: CatActor;
   private readonly el: HTMLElement;
-  private readonly hud: { mood: HTMLElement; level: HTMLElement; coins: HTMLElement; avatar: HTMLElement };
+  private readonly hud: { mood: HTMLElement; level: HTMLElement; coins: HTMLElement; avatar: HTMLElement; points: HTMLElement };
+  private readonly awayCard: HTMLElement;
+  visitor: Visitor | null = null;
   private readonly sidebar: HTMLElement;
   private readonly strip: HTMLElement;
   private readonly wishLayer: HTMLElement;
@@ -61,7 +65,9 @@ export class HomeView implements HomeScene {
       level: h('div', { class: 'level-ring glass', title: t('level') }, h('strong', null, '1')),
       coins: h('strong', null, String(state.coins)),
       avatar: h('span', { class: 'avatar' }),
+      points: h('strong', null, '0'),
     };
+    this.awayCard = h('div', { class: 'away-card glass' });
     this.wishLayer = h('button', { class: 'wish-layer', 'aria-label': t('wishes'), onclick: () => ctx.openSheet('status') });
     this.slots = {
       moodMeter: h('div'),
@@ -94,7 +100,7 @@ export class HomeView implements HomeScene {
       'main',
       { class: 'app' },
       this.renderHud(),
-      h('div', { class: 'stage-wrap' }, h('div', { class: 'room-wrap' }, this.room.el, this.wishLayer), this.strip, this.renderDock()),
+      h('div', { class: 'stage-wrap' }, h('div', { class: 'room-wrap' }, this.room.el, this.wishLayer, this.awayCard), this.strip, this.renderDock()),
       this.sidebar,
     );
 
@@ -151,6 +157,9 @@ export class HomeView implements HomeScene {
     patch(this.slots.moodMeter, `${cat.name}|${level}`, () => moodMeter(state, now));
     this.hud.level.style.setProperty('--xp', String(cat.xp / xpToNext(cat.level)));
     this.hud.level.querySelector('strong')!.textContent = String(cat.level);
+    this.hud.points.textContent = String(Math.floor(state.points));
+    this.renderAway(now);
+    this.syncVisitor();
     if (this.shownCoins !== state.coins) this.animateCoins(state.coins);
     this.actor.el.dataset.stage = stageOf(cat.level);
     this.room.update({
@@ -185,7 +194,37 @@ export class HomeView implements HomeScene {
     patch(this.slots.skills, Object.values(cat.skills).join(','), () => skillList(state));
   }
 
+  private renderAway(now: number): void {
+    const trip = this.ctx.state.adventure;
+    this.room.el.classList.toggle('cat-away', !!trip);
+    this.actor.el.hidden = !!trip;
+    if (!trip) return;
+    const a = ADVENTURES[trip.id];
+    const left = Math.max(0, trip.endsAt - now);
+    const mm = Math.floor(left / 60_000);
+    const ss = Math.floor((left % 60_000) / 1000);
+    const pct = 1 - left / (trip.endsAt - trip.startedAt);
+    patch(this.awayCard, trip.id, () => [
+      h('span', { class: 'away-emoji' }, a.emoji),
+      h('span', { class: 'away-text' }, h('strong', null, t('adv.away', { name: this.ctx.state.cat!.name, place: t(`adv.${trip.id}`).toLowerCase() })), h('small', { class: 'away-time' })),
+      h('span', { class: 'away-bar' }, h('span')),
+    ]);
+    const time = this.awayCard.querySelector('.away-time');
+    if (time) time.textContent = t('adv.back', { time: `${mm}:${String(ss).padStart(2, '0')}` });
+    (this.awayCard.querySelector('.away-bar span') as HTMLElement | null)?.style.setProperty('width', `${(pct * 100).toFixed(1)}%`);
+  }
+
+  private syncVisitor(): void {
+    const want = this.ctx.state.visitor?.id ?? null;
+    if (this.visitor && this.visitor.id !== want) {
+      this.visitor.destroy();
+      this.visitor = null;
+    }
+    if (want && !this.visitor) this.visitor = new Visitor(this.room, want, (v) => this.handlers.openSocial(v));
+  }
+
   destroy(): void {
+    this.visitor?.destroy();
     for (const fn of this.cleanups) fn();
     this.actor.destroy();
     this.room.destroy();
@@ -259,8 +298,10 @@ export class HomeView implements HomeScene {
         'div',
         { class: 'hud-right' },
         h('div', { class: 'coins glass', title: t('coins') }, h('span', { class: 'coin-wrap', html: coinSvg() }), this.hud.coins),
+        h('button', { class: 'coins points glass', title: t('points'), onclick: () => this.ctx.openSheet('goals') }, h('span', null, '🌟'), this.hud.points),
         this.hud.level,
         sound,
+        h('button', { class: 'icon-btn glass', 'aria-label': t('more.title'), title: t('more.title'), html: icon('grid'), onclick: () => this.ctx.openSheet('more') }),
         reset,
       ),
     );
@@ -280,8 +321,8 @@ export class HomeView implements HomeScene {
       button('bowl', t('action.feed'), 'food', 'tone-coral'),
       button('sparkles', t('action.care'), 'care', 'tone-sky'),
       button('yarn', t('action.play'), 'play', 'play-btn'),
+      button('star', t('action.goals'), 'goals', 'tone-gold'),
       button('bag', t('action.shop'), 'shop', 'tone-violet'),
-      button('grid', t('action.more'), 'more', 'tone-gold'),
     );
   }
 

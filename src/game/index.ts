@@ -5,4 +5,6 @@ export * from './tick';
 export * from './actions/care';
 export * from './actions/play';
 export * from './actions/home';
+export * from './actions/life';
+export * from './goals';
 export * from './save';
