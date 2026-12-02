@@ -30,10 +30,15 @@ import {
 import {
   grantWishes,
 } from '../wishes';
+import { moodLevel, moodScore } from '../rules';
+import { MOOD_COIN_BONUS } from '../types';
 
-export function canPlay(state: GameState): DeniedReason | null {
+const miserable = (state: GameState, now: number): boolean => moodLevel(moodScore(state, now)) === 'miserable';
+
+export function canPlay(state: GameState, now: number = state.lastTick): DeniedReason | null {
   if (!state.cat) return 'noCat';
   if (state.cat.asleep) return 'asleep';
+  if (miserable(state, now)) return 'moody';
   if (state.cat.feelings.annoyance >= 70) return 'grumpy';
   if (state.cat.energy < GAME_ENERGY_COST) return 'tooTired';
   return null;
@@ -48,6 +53,14 @@ export interface GameResult {
 export const gameCoins = (cat: Cat, game: GameId, score: number): number =>
   Math.round(Math.max(0, Math.floor(score)) * (1 + skillLevel(cat.skills[GAME_SKILL[game]]) * 0.05));
 
+export function gameReward(state: GameState, game: GameId, score: number, now: number): { coins: number; bonus: boolean } {
+  if (!state.cat) return { coins: 0, bonus: false };
+  const level = moodLevel(moodScore(state, now));
+  const bonus = level === 'joyful' || level === 'ecstatic';
+  const base = gameCoins(state.cat, game, score);
+  return { coins: bonus ? Math.round(base * MOOD_COIN_BONUS) : base, bonus };
+}
+
 export function finishGame(state: GameState, game: GameId, result: GameResult, now: number, rng: Rng = Math.random): ActionResult {
   return act(state, now, (s, events) => {
     const score = Math.max(0, Math.floor(result.score));
@@ -57,7 +70,7 @@ export function finishGame(state: GameState, game: GameId, result: GameResult, n
     s.cat.social = clamp(s.cat.social + 8);
     s.cat.feelings.excitement = clamp(s.cat.feelings.excitement + 50);
     s.cat.feelings.boredom = 0;
-    s.coins += gameCoins(s.cat, game, score);
+    s.coins += gameReward(state, game, score, now).coins;
     s.counters.gamesPlayed += 1;
     s.plays[game] += 1;
     const caught = Math.max(0, Math.floor(result.caught));
@@ -93,6 +106,7 @@ export function practiceTrick(state: GameState, id: TrickId, now: number, rng: R
     if (s.cat.level < trick.level) return 'locked';
     if (s.cat.energy < 6) return 'tooTired';
     if (s.cat.feelings.annoyance >= 50) return 'grumpy';
+    if (miserable(s, now)) return 'moody';
     if (trickLearned(s, id)) return 'alreadyOwned';
     s.cat.energy = clamp(s.cat.energy - 3);
     s.cat.feelings.petMeter = clamp(s.cat.feelings.petMeter + 6);

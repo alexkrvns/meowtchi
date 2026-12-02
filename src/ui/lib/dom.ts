@@ -32,6 +32,13 @@ export function append(el: Element, children: Child[]): void {
   }
 }
 
+export function patch(el: HTMLElement, key: string, build: () => Node | Node[]): void {
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  const next = build();
+  el.replaceChildren(...(Array.isArray(next) ? next : [next]));
+}
+
 export const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document): T => {
   const el = root.querySelector<T>(sel);
   if (!el) throw new Error(`Missing element ${sel}`);

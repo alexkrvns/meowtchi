@@ -2,9 +2,9 @@ import { sfx } from './core/audio';
 import { setSex, t } from './core/i18n';
 import { clearState, loadState, saveState } from './core/storage';
 import { Store } from './core/store';
-import { adopt, claimDaily, createInitialState, dayKey, tick, type ActionResult, type GameId } from './game';
+import { STAT_KEYS, adopt, claimDaily, createInitialState, dayKey, tick, type ActionResult, type GameId, type StatKey } from './game';
 import { transition } from './ui/lib/dom';
-import { confetti } from './ui/lib/effects';
+import { confetti, floatUp } from './ui/lib/effects';
 import { toast } from './ui/lib/feedback';
 import type { AppCtx, SheetKind } from './ui/home/context';
 import { createEventFx } from './ui/home/eventFx';
@@ -18,6 +18,8 @@ import { adoptScreen } from './ui/screens/adopt';
 import { titleScreen } from './ui/screens/title';
 
 const TICK_MS = 1000;
+const LIVE_SHEET_EVERY = 5;
+const STAT_FX: Record<StatKey, string> = { hunger: '🍗', fun: '⭐', energy: '⚡', hygiene: '💧', social: '💗', bladder: '🚽' };
 const WELCOME_BACK_MIN = 30;
 const SHORTCUTS: Record<string, SheetKind | 'pie'> = { f: 'food', p: 'play', c: 'care', s: 'shop', m: 'more', i: 'pie' };
 
@@ -36,7 +38,7 @@ export function startApp(root: HTMLElement): void {
     get state() {
       return store.state;
     },
-    dispatch: (result: ActionResult, origin) => store.dispatch(result, origin),
+    dispatch: (result: ActionResult, origin) => dispatchWithFx(result, origin),
     toast,
     openSheet: (kind) => {
       pie.close();
@@ -62,10 +64,28 @@ export function startApp(root: HTMLElement): void {
     sfx.nope();
     toast(t(`denied.${e.reason}`, { name: store.state.cat?.name ?? '' }), '🙀');
   });
-  store.subscribe(() => {
+  let ticks = 0;
+  store.subscribe((source) => {
     view?.render();
-    sheets.refresh();
+    if (source === 'action') sheets.refresh();
+    else if (sheets.kind === 'status' && ++ticks % LIVE_SHEET_EVERY === 0) sheets.refresh();
   });
+
+  function dispatchWithFx(result: ActionResult, origin?: { x: number; y: number }): boolean {
+    const before = store.state.cat;
+    const ok = store.dispatch(result, origin);
+    const after = store.state.cat;
+    if (!ok || !before || !after || !view) return ok;
+    const deltas = STAT_KEYS.map((k) => [k, Math.round(after[k] - before[k])] as const)
+      .filter(([, d]) => Math.abs(d) >= 2)
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+      .slice(0, 3);
+    const c = view.catCenter();
+    deltas.forEach(([k, d], i) =>
+      setTimeout(() => floatUp(c.x + (i - 1) * 46, c.y - 90, `${STAT_FX[k]} ${d > 0 ? '+' : ''}${d}`, d > 0 ? 'stat-up' : 'stat-down'), i * 120),
+    );
+    return ok;
+  }
 
   function claimToday(): void {
     const result = claimDaily(store.state, now());
@@ -174,7 +194,7 @@ export function startApp(root: HTMLElement): void {
   let today = dayKey(now());
   setInterval(() => {
     if (!store.state.cat || !view) return;
-    store.dispatch(tick(store.state, now()), undefined, { silent: inGame });
+    store.dispatch(tick(store.state, now()), undefined, { silent: inGame, source: 'tick' });
     if (dayKey(now()) !== today) {
       today = dayKey(now());
       claimToday();

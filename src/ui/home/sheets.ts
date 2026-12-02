@@ -134,7 +134,7 @@ function playSheet(ctx: AppCtx): HTMLElement {
         {
           class: `game-card game-${id}`,
           onclick: () => {
-            const denied = canPlay(ctx.state);
+            const denied = canPlay(ctx.state, ctx.now());
             if (denied) {
               sfx.nope();
               ctx.toast(t(`denied.${denied}`, { name: ctx.state.cat?.name ?? '' }));

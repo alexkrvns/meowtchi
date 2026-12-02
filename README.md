@@ -21,7 +21,7 @@
 | **Moodlets and mood** | Timed and situational moodlets (*Favorite meal +20*, *Wet fur −15*, *If I fits, I sits +15*) combine with needs into a mood from *Miserable* to *Ecstatic*. A happy cat learns faster. |
 | **Wishes** | Up to three at a time, shaped by traits and needs. Granting one pays coins and gives a mood boost. |
 | **Interactions** | A radial menu with chat, boop, yarn ball, brush, treat, belly rub (a gamble), a laser pointer the cat chases, a camera and tricks. Or stroke the cat to pet it, but not too much. |
-| **Free will** | The cat walks to the window, sunbeam, cat tree, fishbowl, rug or a delivery box, knocks books off the shelf and gets the zoomies at night. Each arrival feeds a moodlet back into the simulation. |
+| **Free will** | It acts on how it feels: begs at the bowl when hungry, comes over and meows when lonely, grooms when dirty, curls up when tired, sulks in a corner when annoyed and chases its tail when bored. It also walks to the window, sunbeam, cat tree, fishbowl, rug or a delivery box, knocks books off the shelf and gets the zoomies at night. Each arrival feeds a moodlet back into the simulation. |
 | **Clickable room** | Every object has a label and does something. The clock shows the real time; the lamp, fairy lights and disco ball switch on and off. |
 | **Collections** | 24 treasures in 4 sets, with common, rare and legendary finds. Completing a set unlocks decor you can't buy. A mood album asks you to photograph all 11 moods. |
 | **Progression** | Kitten → junior → adult, levels, four skills, five tricks, a bond from *Stranger* to *Soulmate*, three mini-games, a shop with 12 wearables, 5 wallpapers and furniture that affects the simulation, 24 achievements, a daily streak and a diary written by the cat. |
@@ -67,7 +67,7 @@ src/
 
 **Thin, decoupled UI.** Feature modules (`pie`, `laser`, `objects`, `eventFx`) depend only on a small `AppCtx` interface and a `HomeScene` getter, not on each other. `app.ts` is the only place that wires them together.
 
-**Tests.** 75 unit tests (Vitest) cover the simulation, the store, sky math and i18n.
+**Tests.** 78 unit tests (Vitest) cover the simulation, the store, sky math and i18n.
 
 ## Tech
 

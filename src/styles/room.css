@@ -105,19 +105,19 @@
 
 .window-frame {
   position: absolute;
-  left: 10%;
-  top: 12cqh;
-  height: 34cqh;
-  aspect-ratio: 1 / 1.1;
+  left: calc(5% + 18cqh);
+  top: 13cqh;
+  height: 30cqh;
+  aspect-ratio: 1.15;
 }
 
 .window {
   position: absolute;
   inset: 0;
   border: 3px solid var(--line);
-  border-radius: 48% 48% 10px 10px / 34% 34% 10px 10px;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 0 0 1.2cqh #fff8ee, 0 0 0 calc(1.2cqh + 3px) var(--line), 0 3cqh 3cqh rgb(80 40 20 / 0.18);
+  box-shadow: 0 0 0 1.4cqh #fffaf2, 0 0 0 calc(1.4cqh + 3px) var(--line), 0 3cqh 3cqh -1cqh rgb(80 40 20 / 0.25);
 }
 
 .sky {
@@ -167,12 +167,12 @@
 
 .moonbeam {
   position: absolute;
-  left: calc(10% + 2cqh);
+  left: calc(5% + 18cqh);
   top: var(--floor);
   width: 34cqh;
   height: calc(100cqh - var(--floor));
   background: linear-gradient(180deg, rgb(170 190 255 / 0.5), rgb(170 190 255 / 0));
-  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
   transform-origin: top center;
   transform: skewX(calc((var(--moon-x, 0.5) - 0.5) * -50deg));
   opacity: calc(var(--night) * 0.6);
@@ -246,22 +246,22 @@
 
 .sill {
   position: absolute;
-  left: -14%;
-  right: -14%;
-  bottom: -9%;
-  height: 7.5%;
+  left: -12%;
+  right: -12%;
+  bottom: calc(-1.4cqh - 3px - 2.8cqh);
+  height: 2.8cqh;
   border: 3px solid var(--line);
   border-radius: 6px;
-  background: #fff8ee;
-  box-shadow: 0 1.4cqh 1.4cqh rgb(80 40 20 / 0.15);
+  background: #fffaf2;
+  box-shadow: 0 1.4cqh 1.4cqh -0.4cqh rgb(80 40 20 / 0.2);
 }
 
 .rod {
   position: absolute;
-  left: -34%;
-  right: -34%;
-  top: -10%;
-  height: 3.5%;
+  left: -30%;
+  right: -30%;
+  top: calc(-1.4cqh - 3cqh);
+  height: 1.4cqh;
   border-radius: 99px;
   background: #8b5e34;
   border: 2px solid var(--line);
@@ -290,9 +290,9 @@
 
 .curtain {
   position: absolute;
-  top: -8%;
-  height: 120%;
-  width: 34%;
+  top: calc(-1.4cqh - 2.4cqh);
+  height: calc(100% + 9cqh);
+  width: 30%;
   z-index: 1;
   filter: drop-shadow(0 1cqh 1cqh rgb(80 40 20 / 0.18));
   transition: transform 0.6s var(--spring);
@@ -304,12 +304,12 @@
 }
 
 .curtain.left {
-  left: -30%;
+  left: -27%;
   transform-origin: top left;
 }
 
 .curtain.right {
-  right: -30%;
+  right: -27%;
   transform: scaleX(-1);
   transform-origin: top right;
 }
@@ -324,9 +324,9 @@
 
 .cactus {
   position: absolute;
-  right: 4%;
-  bottom: -2%;
-  height: 22%;
+  right: 6%;
+  bottom: calc(-1.4cqh - 3px);
+  height: 20%;
   aspect-ratio: 60 / 80;
   z-index: 1;
 }
@@ -355,6 +355,19 @@
 .outside .lit {
   opacity: var(--night);
   filter: brightness(calc(1 + var(--night) * 1.6));
+}
+
+.wainscot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--floor) + 3cqh - 16cqh);
+  height: 16cqh;
+  border-top: 3px solid var(--line);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(14cqh - 2px), rgb(75 58 54 / 0.12) calc(14cqh - 2px) 14cqh),
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.15));
+  box-shadow: inset 0 1.2cqh 0 -0.6cqh rgb(255 255 255 / 0.6);
 }
 
 .molding {
@@ -418,9 +431,9 @@
 
 .clock {
   position: absolute;
-  left: 47%;
-  top: 13cqh;
-  height: 11cqh;
+  left: 52%;
+  top: 14cqh;
+  height: 10cqh;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 3px solid var(--line);
@@ -461,7 +474,7 @@
 
 .portrait {
   position: absolute;
-  right: calc(2% + 24cqh);
+  right: calc(5% + 31cqh);
   top: 11cqh;
   height: 19cqh;
   aspect-ratio: 1 / 1.12;
@@ -470,7 +483,7 @@
   border-radius: 8px;
   background: #fffaf2;
   box-shadow: 0 0 0 0.9cqh #e9b872, 0 0 0 calc(0.9cqh + 3px) var(--line), 0 2cqh 2cqh rgb(80 40 20 / 0.18);
-  rotate: 3deg;
+  rotate: 2deg;
 }
 
 .portrait svg {
@@ -480,8 +493,8 @@
 
 .shelf {
   position: absolute;
-  right: calc(2% + 21cqh);
-  top: 45cqh;
+  right: calc(3% + 30cqh);
+  top: 44cqh;
   width: 28cqh;
   height: 2.6cqh;
   border: 3px solid var(--line);
@@ -565,12 +578,12 @@
 
 .sunbeam {
   position: absolute;
-  left: calc(10% + 2cqh);
+  left: calc(5% + 18cqh);
   top: var(--floor);
-  width: 40cqh;
+  width: 36cqh;
   height: calc(100cqh - var(--floor));
   background: linear-gradient(180deg, rgb(255 240 190 / 0.7), rgb(255 240 190 / 0));
-  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
   transform-origin: top center;
   transform: skewX(calc((var(--sun-x) - 0.5) * -50deg));
   opacity: calc((1 - var(--night)) * 0.85);
@@ -607,35 +620,35 @@
 }
 
 .furn-tree {
-  left: 1.5%;
+  right: 1.5%;
   bottom: 6cqh;
   height: 56cqh;
   aspect-ratio: 140 / 280;
 }
 
 .furn-plant {
-  right: 24%;
+  left: calc(3% + 16cqh);
   bottom: calc(100cqh - var(--floor) - 7cqh);
-  height: 22cqh;
+  height: 20cqh;
   aspect-ratio: 110 / 160;
 }
 
 .furn-lamp {
-  right: 2%;
+  left: 2%;
   bottom: calc(100cqh - var(--floor) - 7cqh);
   height: 44cqh;
   aspect-ratio: 90 / 260;
 }
 
 .furn-bed {
-  right: 4%;
+  right: calc(3% + 30cqh);
   bottom: 3cqh;
   height: 15cqh;
   aspect-ratio: 2;
 }
 
 .prop-litter {
-  left: 21%;
+  left: calc(5% + 52cqh);
   bottom: calc(100cqh - var(--floor) - 10cqh);
   height: 8cqh;
   aspect-ratio: 160 / 70;
@@ -659,7 +672,7 @@
 }
 
 .prop-bowl {
-  left: 30%;
+  left: 22%;
   bottom: 5cqh;
   height: 5.5cqh;
   aspect-ratio: 120 / 50;
@@ -679,7 +692,7 @@
 
 .prop-box {
   display: none;
-  left: 66%;
+  left: 34%;
   bottom: 4cqh;
   height: 15cqh;
   aspect-ratio: 140 / 110;
@@ -694,9 +707,9 @@
 }
 
 .furn-disco {
-  left: 62%;
+  left: 60%;
   top: 0;
-  height: 22cqh;
+  height: 11cqh;
   aspect-ratio: 100 / 200;
   transform-origin: top center;
   animation: sway 6s ease-in-out infinite;
@@ -707,23 +720,23 @@
 }
 
 .furn-terrarium {
-  right: 34%;
+  right: calc(5% + 62cqh);
   bottom: calc(100cqh - var(--floor) - 6cqh);
-  height: 11cqh;
+  height: 10cqh;
   aspect-ratio: 1;
 }
 
 .furn-toybasket {
-  left: 17%;
+  left: 9%;
   bottom: 2cqh;
   height: 9cqh;
   aspect-ratio: 140 / 100;
 }
 
 .furn-crystal {
-  left: 40%;
+  left: calc(5% + 72cqh);
   bottom: calc(100cqh - var(--floor) - 6cqh);
-  height: 12cqh;
+  height: 11cqh;
   aspect-ratio: 100 / 150;
 }
 
@@ -854,20 +867,13 @@
   }
 
   .window-frame {
-    left: 12%;
+    left: calc(4% + 13cqh);
     top: 13cqh;
-    height: 24cqh;
+    height: 22cqh;
   }
 
   .clock {
-    left: 73%;
-    top: 26cqh;
-    height: 7.5cqh;
-  }
-
-  .furn-disco {
-    left: 52%;
-    height: 10cqh;
+    display: none;
   }
 
   .lights {
@@ -876,58 +882,74 @@
   }
 
   .portrait {
-    right: 7%;
-    top: 8cqh;
-    height: 15cqh;
+    right: 5%;
+    top: 34cqh;
+    height: 11cqh;
   }
 
   .shelf {
-    right: calc(1% + 14cqh);
-    top: 45cqh;
+    right: calc(4% + 14cqh);
+    top: 47cqh;
     width: 18cqh;
     height: 2.2cqh;
   }
 
   .shelf .furn-fishbowl {
     right: 1cqh;
-    height: 9cqh;
+    height: 8cqh;
   }
 
   .shelf-items {
-    left: 1cqh;
-    width: 2.2cqh;
-    height: 5cqh;
-    box-shadow: 2.2cqh 0.8cqh 0 -2.5px #81b29a;
-  }
-
-  .shelf-items::after {
-    display: none;
+    left: 0.6cqh;
+    transform: scale(0.7);
+    transform-origin: bottom left;
   }
 
   .furn-tree {
-    left: -1%;
+    right: -1%;
     bottom: 4cqh;
-    height: 44cqh;
+    height: 40cqh;
   }
 
   .furn-lamp {
-    right: 1%;
-    height: 34cqh;
+    left: 0;
+    height: 30cqh;
   }
 
   .furn-plant {
-    right: 30%;
-    height: 15cqh;
+    left: calc(4% + 10cqh);
+    height: 13cqh;
   }
 
   .furn-bed {
-    right: 2%;
-    height: 11cqh;
+    right: calc(2% + 18cqh);
+    height: 10cqh;
   }
 
   .furn-rug {
     width: 54cqh;
     height: 9cqh;
+  }
+
+  .furn-disco {
+    left: 72%;
+    height: 9cqh;
+  }
+
+  .furn-terrarium {
+    right: auto;
+    left: 46%;
+    height: 8cqh;
+  }
+
+  .furn-crystal {
+    left: 60%;
+    height: 8cqh;
+  }
+
+  .furn-toybasket {
+    left: 4%;
+    height: 7cqh;
   }
 
   .prop-litter {
@@ -936,17 +958,19 @@
   }
 
   .prop-bowl {
-    left: 24%;
+    left: 12%;
     height: 4.6cqh;
   }
 
   .prop-box {
+    left: 30%;
     height: 12cqh;
   }
 
-  .sunbeam {
-    left: 6%;
-    width: 30cqh;
+  .sunbeam,
+  .moonbeam {
+    left: calc(4% + 13cqh);
+    width: 26cqh;
   }
 }
 
@@ -977,13 +1001,13 @@
 }
 
 .room.has-lamp .dark {
-  background: radial-gradient(circle at 95% 34%, #0e103000 0 8%, #0e103099 22%, #0e1030 55%);
+  background: radial-gradient(circle at 6% 32%, #0e103000 0 8%, #0e103099 22%, #0e1030 55%);
 }
 
 .lamp-glow {
   z-index: 7;
   opacity: 0;
-  background: radial-gradient(circle at 95% 34%, #ffd27f99, #ffd27f22 26%, transparent 46%);
+  background: radial-gradient(circle at 6% 32%, #ffd27f99, #ffd27f22 26%, transparent 46%);
   mix-blend-mode: screen;
   transition: opacity 1.2s;
 }

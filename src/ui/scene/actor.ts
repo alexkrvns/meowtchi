@@ -1,13 +1,17 @@
 import type { TrickId } from '../../game/content';
 import type { GameState } from '../../game';
+import { t, type Key } from '../../core/i18n';
 import { h, reducedMotion } from '../lib/dom';
 import type { Anchor, RoomView } from './room';
 
-export type Spot = 'home' | 'wander' | 'zoomies' | Anchor;
+export type Spot = 'home' | 'wander' | 'zoomies' | 'front' | 'corner' | 'here' | Anchor;
+export type Emote = 'groom' | 'beg' | 'meow' | 'loaf' | 'sulk' | 'stretch' | 'tailchase';
 
 interface Plan {
   spot: Spot;
   stay: number;
+  emote?: Emote;
+  say?: Key;
 }
 
 interface Target {
@@ -40,6 +44,21 @@ export class CatActor {
     room.actorLayer.append(this.el);
     this.place({ x: 50, lift: 4, scale: 1 }, 0);
     this.timer = window.setInterval(() => this.think(), 1000);
+  }
+
+  say(text: string): void {
+    const bubble = this.bubble;
+    bubble.textContent = text;
+    bubble.classList.remove('show');
+    void bubble.offsetWidth;
+    bubble.classList.add('show');
+  }
+
+  emote(name: Emote, ms: number): void {
+    this.host.classList.remove(...[...this.host.classList].filter((c) => c.startsWith('emote-')));
+    void this.host.offsetWidth;
+    this.host.classList.add(`emote-${name}`);
+    window.setTimeout(() => this.host.classList.remove(`emote-${name}`), Math.min(ms, 4500));
   }
 
   request(spot: Spot, stay = 4000): void {
@@ -104,8 +123,30 @@ export class CatActor {
       if (this.current !== 'bed' && this.current !== 'rug') this.go(bed ? 'bed' : 'rug', 60_000);
       return;
     }
-    const plan = this.queue.shift() ?? this.choose(state);
-    this.go(plan.spot, plan.stay);
+    const plan = this.queue.shift() ?? this.needs(state) ?? this.choose(state);
+    this.go(plan.spot, plan.stay, plan.emote, plan.say);
+  }
+
+  private needs(state: GameState): Plan | null {
+    const cat = state.cat!;
+    const f = cat.feelings;
+    const options: [number, Plan][] = [];
+    if (f.annoyance >= 50) options.push([8, { spot: 'corner', stay: 9000, emote: 'sulk', say: 'say.grumpy' }]);
+    if (cat.hunger < 35) options.push([6, { spot: 'bowl', stay: 5000, emote: 'beg', say: 'say.hungry' }]);
+    if (cat.bladder < 25) options.push([5, { spot: 'litter', stay: 3500, say: 'say.mustGo' }]);
+    if (cat.social < 35) options.push([5, { spot: 'front', stay: 6000, emote: 'meow', say: 'say.lonely' }]);
+    if (cat.energy < 30) options.push([4, { spot: this.room.anchor('bed') ? 'bed' : 'rug', stay: 9000, emote: 'loaf', say: 'say.tired' }]);
+    if (cat.hygiene < 40) options.push([4, { spot: 'here', stay: 5000, emote: 'groom', say: 'say.dirty' }]);
+    if (f.boredom >= 60) options.push([3, Math.random() < 0.5 ? { spot: 'shelf', stay: 3500 } : { spot: 'here', stay: 3500, emote: 'tailchase', say: 'say.bored' }]);
+    if (cat.fun > 70 && cat.energy > 55) options.push([1.5, Math.random() < 0.5 ? { spot: 'here', stay: 3000, emote: 'stretch', say: 'say.stretch' } : { spot: 'here', stay: 3000, emote: 'tailchase', say: 'say.happy' }]);
+    if (!options.length || Math.random() < 0.35) return null;
+    const total = options.reduce((sum, [w]) => sum + w, 0);
+    let roll = Math.random() * total;
+    for (const [w, plan] of options) {
+      roll -= w;
+      if (roll <= 0) return plan;
+    }
+    return null;
   }
 
   private choose(state: GameState): Plan {
@@ -136,11 +177,14 @@ export class CatActor {
     return { spot: 'wander', stay: 4000 };
   }
 
-  private go(spot: Spot, stay: number): void {
+  private go(spot: Spot, stay: number, emote?: Emote, say?: Key): void {
     if (spot === 'zoomies') return this.zoomies();
     let target: Target | null = null;
     if (spot === 'wander') target = { x: 22 + Math.random() * 56, lift: 2 + Math.random() * 6, scale: 1 - Math.random() * 0.06 };
     else if (spot === 'home') target = { x: 50, lift: 4, scale: 1 };
+    else if (spot === 'front') target = { x: 38 + Math.random() * 24, lift: 1, scale: 1.06 };
+    else if (spot === 'corner') target = { x: this.x > 50 ? 90 : 10, lift: 9, scale: 0.9 };
+    else if (spot === 'here') target = { x: this.x, lift: Number(this.el.style.getPropertyValue('--lift')) || 4, scale: Number(this.el.style.getPropertyValue('--s')) || 1 };
     else target = this.room.anchor(spot);
     if (!target) target = { x: 50, lift: 4, scale: 1 };
     const dist = Math.abs(target.x - this.x);
@@ -152,6 +196,8 @@ export class CatActor {
     this.arriveTimer = window.setTimeout(() => {
       if (this.current === spot) {
         this.el.dataset.spot = spot;
+        if (emote) this.emote(emote, stay);
+        if (say) this.say(t(say));
         this.onArrive(spot);
       }
     }, walkMs + 100);

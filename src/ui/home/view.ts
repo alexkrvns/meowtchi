@@ -1,8 +1,8 @@
 import { isMuted, setMuted, sfx } from '../../core/audio';
 import { randomThought, t } from '../../core/i18n';
 import { stageOf, type ItemId } from '../../game/content';
-import { moodLevel, moodOf, moodScore, pet, xpToNext, type Cat } from '../../game';
-import { h } from '../lib/dom';
+import { moodLevel, moodOf, moodScore, moodletsOf, pet, xpToNext, type Cat } from '../../game';
+import { h, patch } from '../lib/dom';
 import { centerOf, floatUp } from '../lib/effects';
 import { coinSvg, icon, type IconName } from '../lib/icons';
 import { attachLook } from '../lib/look';
@@ -33,6 +33,8 @@ export class HomeView implements HomeScene {
   private readonly sidebar: HTMLElement;
   private readonly strip: HTMLElement;
   private readonly wishLayer: HTMLElement;
+  private readonly slots: Record<'moodMeter' | 'moodlets' | 'needs' | 'wishes' | 'bond' | 'skills' | 'rings', HTMLElement>;
+  private readonly gem: HTMLElement;
   private readonly cleanups: (() => void)[] = [];
   private reaction: { face: Face; until: number } | null = null;
   private catKey = '';
@@ -61,8 +63,33 @@ export class HomeView implements HomeScene {
       avatar: h('span', { class: 'avatar' }),
     };
     this.wishLayer = h('button', { class: 'wish-layer', 'aria-label': t('wishes'), onclick: () => ctx.openSheet('status') });
-    this.sidebar = h('aside', { class: 'sidebar' });
-    this.strip = h('button', { class: 'strip glass', 'aria-label': t('needs'), onclick: () => ctx.openSheet('status') });
+    this.slots = {
+      moodMeter: h('div'),
+      moodlets: h('div'),
+      needs: needBars(state),
+      wishes: h('div'),
+      bond: h('div'),
+      skills: h('div'),
+      rings: needRings(state),
+    };
+    const panel = (title: string | null, ...children: HTMLElement[]): HTMLElement =>
+      h('section', { class: 'panel glass' }, title ? h('h3', { class: 'panel-title' }, title) : null, ...children);
+    this.sidebar = h(
+      'aside',
+      { class: 'sidebar' },
+      panel(null, this.slots.moodMeter, this.slots.moodlets),
+      panel(t('needs'), this.slots.needs),
+      panel(t('wishes'), this.slots.wishes),
+      panel(t('bond'), this.slots.bond, h('div', { class: 'spacer' }), this.slots.skills),
+    );
+    this.gem = h('span', { class: 'strip-gem', html: gemSvg() });
+    this.strip = h(
+      'button',
+      { class: 'strip glass', 'aria-label': t('needs'), onclick: () => ctx.openSheet('status') },
+      this.gem,
+      this.slots.rings,
+      h('span', { class: 'strip-more', html: icon('chevron') }),
+    );
     this.el = h(
       'main',
       { class: 'app' },
@@ -117,8 +144,11 @@ export class HomeView implements HomeScene {
       this.lastMood = mood;
     }
     const level = moodLevel(moodScore(state, now));
-    document.documentElement.style.setProperty('--mood', MOOD_COLOR[level]);
-    this.hud.mood.replaceChildren(moodMeter(state, now));
+    const moodColor = MOOD_COLOR[level];
+    document.documentElement.style.setProperty('--mood', moodColor);
+    this.gem.style.setProperty('--mood', moodColor);
+    patch(this.hud.mood, `${cat.name}|${level}`, () => moodMeter(state, now));
+    patch(this.slots.moodMeter, `${cat.name}|${level}`, () => moodMeter(state, now));
     this.hud.level.style.setProperty('--xp', String(cat.xp / xpToNext(cat.level)));
     this.hud.level.querySelector('strong')!.textContent = String(cat.level);
     if (this.shownCoins !== state.coins) this.animateCoins(state.coins);
@@ -137,20 +167,22 @@ export class HomeView implements HomeScene {
       this.room.setPortrait(catSvg(plain(cat, cat.outfit.head), 'happy', { className: 'mini' }));
       this.hud.avatar.innerHTML = catSvg(plain(cat), 'happy', { className: 'mini' });
     }
-    const panel = (title: string | null, ...children: HTMLElement[]): HTMLElement =>
-      h('section', { class: 'panel glass' }, title ? h('h3', { class: 'panel-title' }, title) : null, ...children);
-    this.sidebar.replaceChildren(
-      panel(null, moodMeter(state, now), moodletChips(state, now)),
-      panel(t('needs'), needBars(state)),
-      panel(t('wishes'), wishCards(state, now)),
-      panel(t('bond'), bondBar(state), h('div', { class: 'spacer' }), skillList(state)),
-    );
-    this.strip.replaceChildren(
-      h('span', { class: 'strip-gem', style: { '--mood': MOOD_COLOR[level] }, html: gemSvg() }),
-      needRings(state),
-      h('span', { class: 'strip-more', html: icon('chevron') }),
-    );
-    this.wishLayer.replaceChildren(wishCards(state, now, true));
+    for (const container of [this.slots.needs, this.slots.rings]) {
+      container.querySelectorAll<HTMLElement>('[data-stat]').forEach((el) => {
+        const v = Math.round(cat[el.dataset.stat as keyof typeof cat] as number);
+        el.style.setProperty('--v', String(v));
+        el.classList.toggle('low', v < 25);
+        el.setAttribute('aria-valuenow', String(v));
+      });
+    }
+    const minute = (until: number | null): number => (until ? Math.ceil((until - now) / 60_000) : 0);
+    const moodletKey = moodletsOf(state, now).map((m) => `${m.id}:${minute(m.until)}`).join(',');
+    patch(this.slots.moodlets, moodletKey, () => moodletChips(state, now));
+    const wishKey = state.wishes.map((w) => `${w.id}:${Math.floor((w.until - now) / 120_000)}`).join(',');
+    patch(this.slots.wishes, wishKey, () => wishCards(state, now));
+    patch(this.wishLayer, state.wishes.map((w) => w.id).join(','), () => wishCards(state, now, true));
+    patch(this.slots.bond, String(Math.round(cat.bond)), () => bondBar(state));
+    patch(this.slots.skills, Object.values(cat.skills).join(','), () => skillList(state));
   }
 
   destroy(): void {
@@ -266,12 +298,16 @@ export class HomeView implements HomeScene {
       const ok = this.ctx.dispatch(pet(this.ctx.state, this.ctx.now()));
       if (ok && this.reaction?.face !== 'hiss') floatUp(x, y - 10, Math.random() < 0.5 ? '💗' : '💕', 'heart');
     };
-    host.addEventListener('pointerdown', () => {
+    host.addEventListener('pointerdown', (e) => {
       down = true;
       moved = 0;
+      dist = 0;
+      last = { x: e.clientX, y: e.clientY };
+      host.setPointerCapture(e.pointerId);
+      host.classList.add('petting');
     });
     host.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch' && !down) return;
+      if (!down) return;
       if (last) {
         const d = Math.hypot(e.clientX - last.x, e.clientY - last.y);
         dist += d;
@@ -283,14 +319,15 @@ export class HomeView implements HomeScene {
         doPet(e.clientX, e.clientY);
       }
     });
-    host.addEventListener('pointerup', () => {
-      if (down && moved < TAP_SLOP) this.handlers.openPie();
+    const release = (open: boolean): void => {
+      if (down && open && moved < TAP_SLOP) this.handlers.openPie();
       down = false;
-    });
-    host.addEventListener('pointerleave', () => {
       last = null;
       dist = 0;
-    });
+      host.classList.remove('petting');
+    };
+    host.addEventListener('pointerup', () => release(true));
+    host.addEventListener('pointercancel', () => release(false));
     host.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();

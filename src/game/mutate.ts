@@ -26,6 +26,7 @@ import {
   DIARY_LIMIT,
   MIN,
   PET_TOLERANCE,
+  PET_WARN_AT,
   type ActionResult,
   type DeniedReason,
   type DiaryEntry,
@@ -137,8 +138,10 @@ export function act(
 
 export function overload(s: Draft, events: GameEvent[], step: number, now: number): boolean {
   const cat = s.cat;
-  cat.feelings.petMeter = clamp(cat.feelings.petMeter + step);
-  if (cat.feelings.annoyance >= 50 || cat.feelings.petMeter > PET_TOLERANCE * modsOf(s).petTolerance) {
+  const tolerance = PET_TOLERANCE * modsOf(s).petTolerance;
+  const before = cat.feelings.petMeter;
+  cat.feelings.petMeter = clamp(before + step);
+  if (cat.feelings.annoyance >= 50 || cat.feelings.petMeter > tolerance) {
     cat.feelings.annoyance = clamp(Math.max(cat.feelings.annoyance + 25, 60));
     cat.fun = clamp(cat.fun - 3);
     s.counters.hissed += 1;
@@ -147,6 +150,7 @@ export function overload(s: Draft, events: GameEvent[], step: number, now: numbe
     if (s.counters.hissed === 1) diary(s, 'hiss', {}, now);
     return true;
   }
+  if (before <= tolerance * PET_WARN_AT && cat.feelings.petMeter > tolerance * PET_WARN_AT) events.push({ type: 'warn' });
   return false;
 }
 

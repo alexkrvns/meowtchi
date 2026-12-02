@@ -172,12 +172,14 @@ describe('petting and feelings', () => {
   it('too much petting makes the cat hiss', () => {
     let s = newGame();
     const events: string[] = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const r = pet(s, T0);
       s = r.state;
       events.push(...r.events.map((e) => e.type));
     }
     expect(events).toContain('hiss');
+    expect(events.indexOf('warn')).toBeGreaterThan(-1);
+    expect(events.indexOf('warn')).toBeLessThan(events.indexOf('hiss'));
     expect(s.counters.hissed).toBeGreaterThan(0);
     expect(s.achievements).toContain('boundaries');
     expect(moodOf(s.cat!)).toBe('grumpy');

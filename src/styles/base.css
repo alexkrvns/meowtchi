@@ -35,7 +35,6 @@ body::before {
     radial-gradient(45% 45% at 75% 85%, #cdf3e4 0%, transparent 70%),
     radial-gradient(40% 40% at 20% 85%, #ffe9b8 0%, transparent 70%),
     #f6f0fb;
-  animation: mesh 30s ease-in-out infinite alternate;
 }
 
 body::after {
@@ -120,8 +119,8 @@ p {
 
 .glass {
   background: var(--glass);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
   border: 1px solid var(--glass-border);
   box-shadow: var(--shadow-1);
 }

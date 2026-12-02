@@ -66,10 +66,10 @@ const PROPS = {
   boxFront: `<svg viewBox="0 0 140 110"><path d="M10,58 L130,58 L130,104 L10,104 Z" fill="#D9A56A" ${s}/>
     <path d="M40,74 L100,74" stroke="#B5814A" stroke-width="4" stroke-linecap="round"/>
     <text x="70" y="96" text-anchor="middle" font-size="12" font-weight="800" fill="#8B5E34" font-family="Fredoka Variable, sans-serif">FRAGILE ♥</text></svg>`,
-  curtain: `<svg viewBox="0 0 60 220" preserveAspectRatio="none"><defs><linearGradient id="drape" x1="0" x2="1"><stop offset="0" stop-color="#E98F8F"/><stop offset=".5" stop-color="#F5B1A6"/><stop offset="1" stop-color="#E07F82"/></linearGradient></defs>
-    <path d="M0,0 L60,0 C58,50 34,96 36,130 C38,166 52,196 58,220 L0,220 Z" fill="url(#drape)" ${s}/>
-    <path d="M14,6 C14,60 12,120 16,214 M30,6 C30,50 22,96 24,130 C26,164 34,196 38,214" stroke="#C96B6E" stroke-width="2" fill="none" opacity=".7"/>
-    <ellipse cx="36" cy="132" rx="9" ry="6" fill="#F4D58D" ${s}/></svg>`,
+  curtain: `<svg viewBox="0 0 60 220" preserveAspectRatio="none"><defs><linearGradient id="drape" x1="0" x2="1"><stop offset="0" stop-color="#E9898B"/><stop offset=".55" stop-color="#F6B3A9"/><stop offset="1" stop-color="#E58A8C"/></linearGradient></defs>
+    <path d="M0,0 H60 V6 C58,58 46,102 44,128 C46,158 54,194 58,220 H0 Z" fill="url(#drape)" ${s}/>
+    <path d="M14,8 V214 M28,8 C28,66 26,108 26,128 C26,160 32,196 34,214 M42,8 C42,58 38,100 37,126" stroke="#C96B6E" stroke-width="2" fill="none" opacity=".55"/>
+    <rect x="26" y="122" width="26" height="10" rx="5" fill="#F4D58D" ${s}/></svg>`,
   cactus: `<svg viewBox="0 0 60 80"><path d="M22,56 L22,22 Q22,10 30,10 Q38,10 38,22 L38,56 Z" fill="#6CC28A" ${s}/>
     <path d="M22,36 L14,36 Q10,36 10,30 L10,24" fill="none" ${s}/><path d="M38,30 L46,30 Q50,30 50,24 L50,18" fill="none" ${s}/>
     <circle cx="30" cy="9" r="4" fill="#FF8FA3" ${s}/>
@@ -195,6 +195,7 @@ export function createRoom(onObject: (act: RoomObject, e: MouseEvent) => void): 
       { class: 'layer layer-wall' },
       h('div', { class: 'wall' }),
       h('div', { class: 'molding' }),
+      h('div', { class: 'wainscot' }),
       lights,
       windowFrame,
       portrait,

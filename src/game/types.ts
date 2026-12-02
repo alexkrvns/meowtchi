@@ -176,13 +176,16 @@ export type DeniedReason =
   | 'grumpy'
   | 'clean'
   | 'again'
-  | 'notLearned';
+  | 'notLearned'
+  | 'moody';
 
 export type GameEvent =
   | { type: 'levelUp'; level: number; coins: number }
   | { type: 'achievement'; id: AchievementId; reward: number }
   | { type: 'denied'; reason: DeniedReason }
   | { type: 'wokeUp' }
+  | { type: 'fellAsleep' }
+  | { type: 'warn' }
   | { type: 'hiss' }
   | { type: 'scratch' }
   | { type: 'purr' }
@@ -224,14 +227,17 @@ export const DECAY_PER_MIN: Record<StatKey, number> = {
   social: 0.35,
   bladder: 0.6,
 };
-export const FEELING_FADE_PER_MIN = { annoyance: 8, excitement: 10, petMeter: 30 };
+export const FEELING_FADE_PER_MIN = { annoyance: 8, excitement: 10, petMeter: 45 };
 export const BOREDOM_PER_MIN = 1;
 export const SLEEP_ENERGY_PER_MIN = 5;
 export const MAX_CATCH_UP_MIN = 12 * 60;
 export const GAME_ENERGY_COST = 12;
 export const STARTING_COINS = 30;
-export const PET_METER_STEP = 12;
-export const PET_TOLERANCE = 60;
+export const PET_METER_STEP = 10;
+export const PET_TOLERANCE = 84;
+export const PET_WARN_AT = 0.7;
+export const DOZE_ENERGY = 12;
+export const MOOD_COIN_BONUS = 1.25;
 export const GIFT_CHANCE_PER_MIN = 0.02;
 export const EVENT_CHANCE_PER_MIN = 0.03;
 export const TREASURE_CHANCE_PER_MIN = 0.015;

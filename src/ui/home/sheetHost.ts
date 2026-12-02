@@ -30,6 +30,10 @@ export class SheetHost {
     dialog.showModal();
   }
 
+  get kind(): SheetKind | null {
+    return this.open?.kind ?? null;
+  }
+
   refresh(): void {
     if (!this.open) return;
     const { dialog, kind } = this.open;

@@ -11,6 +11,7 @@ import {
 import {
   BOREDOM_PER_MIN,
   DECAY_PER_MIN,
+  DOZE_ENERGY,
   EVENT_CHANCE_PER_MIN,
   FEELING_FADE_PER_MIN,
   GIFT_CHANCE_PER_MIN,
@@ -67,6 +68,10 @@ export function tick(state: GameState, now: number, rng: Rng = Math.random): Act
     }
   } else {
     cat.energy = clamp(cat.energy - decay('energy'));
+    if (cat.energy < DOZE_ENERGY) {
+      cat.asleep = true;
+      events.push({ type: 'fellAsleep' });
+    }
   }
 
   if (cat.bladder < 18 && (!cat.asleep || cat.bladder < 4)) {

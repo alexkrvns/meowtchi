@@ -95,7 +95,7 @@ export function needBars(state: GameState): HTMLElement {
       const v = Math.round(cat[k]);
       return h(
         'div',
-        { class: `need ${v < 25 ? 'low' : ''}`, style: { '--v': String(v) }, role: 'meter', 'aria-label': t(`stat.${k}`), 'aria-valuenow': String(v), 'aria-valuemin': '0', 'aria-valuemax': '100' },
+        { class: `need ${v < 25 ? 'low' : ''}`, 'data-stat': k, style: { '--v': String(v) }, role: 'meter', 'aria-label': t(`stat.${k}`), 'aria-valuenow': String(v), 'aria-valuemin': '0', 'aria-valuemax': '100' },
         h('span', { class: 'need-ico', html: icon(NEED_ICON[k]) }),
         h('span', { class: 'need-name' }, t(`stat.${k}`)),
         h('span', { class: 'need-track' }, h('span', { class: 'need-fill' })),
@@ -113,7 +113,7 @@ export function needRings(state: GameState): HTMLElement {
       const v = Math.round(cat[k]);
       return h(
         'div',
-        { class: `ring ${v < 25 ? 'low' : ''}`, style: { '--v': String(v) }, title: `${t(`stat.${k}`)} ${v}%` },
+        { class: `ring ${v < 25 ? 'low' : ''}`, 'data-stat': k, style: { '--v': String(v) }, title: t(`stat.${k}`) },
         h('span', { class: 'ring-ico', html: icon(NEED_ICON[k]) }),
       );
     }),

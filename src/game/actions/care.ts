@@ -73,6 +73,7 @@ export function pet(state: GameState, now: number): ActionResult {
       events.push({ type: 'purr' });
       return;
     }
+    if (cat.feelings.annoyance >= 50) return 'grumpy';
     if (overload(s, events, PET_METER_STEP, now)) return;
     const mods = modsOf(s);
     cat.fun = clamp(cat.fun + 4 * mods.petJoy);
@@ -90,6 +91,7 @@ export function interact(state: GameState, id: InteractionId, now: number, rng: 
     const cat = s.cat;
     const it = INTERACTIONS[id] as (typeof INTERACTIONS)[InteractionId] & { price?: number; needEnergy?: number };
     if (cat.asleep) return 'asleep';
+    if (it.meter && cat.feelings.annoyance >= 50) return 'grumpy';
     if (it.price && s.coins < it.price) return 'noCoins';
     if (it.needEnergy && cat.energy < it.needEnergy) return 'tooTired';
     if (it.price) s.coins -= it.price;

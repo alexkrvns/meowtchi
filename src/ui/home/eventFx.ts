@@ -41,6 +41,12 @@ export function createEventFx(ctx: AppCtx, scene: () => HomeScene | null): (even
         toast(t('toast.achievement', { title: tk(`ach.${e.id}`), reward: e.reward }), ACHIEVEMENTS[e.id].emoji);
         if (origin) floatUp(origin.x, origin.y, `+${e.reward}`, 'gold');
         return;
+      case 'warn':
+        ctx.react('grumpy', 1200);
+        return toast(t('toast.warn', { name }), '😼');
+      case 'fellAsleep':
+        s?.actor.request('bed', 60_000);
+        return toast(t('toast.fellAsleep', { name }), '😴');
       case 'wokeUp':
         sfx.meow();
         return toast(t('toast.wokeUp', { name }), '☀️');
@@ -48,6 +54,7 @@ export function createEventFx(ctx: AppCtx, scene: () => HomeScene | null): (even
         sfx.hiss();
         vibrate([50, 30, 50]);
         ctx.react('hiss', 1400);
+        setTimeout(() => scene()?.actor.request('corner', 9000), 900);
         return toast(t('toast.hiss', { name }), '😾');
       case 'scratch':
         sfx.hiss();

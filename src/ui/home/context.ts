@@ -16,7 +16,7 @@ export type SheetKind =
   | 'collections'
   | 'tricks';
 
-export type Reaction = 'purr' | 'hiss' | 'eat';
+export type Reaction = 'purr' | 'hiss' | 'eat' | 'grumpy' | 'tired';
 
 export interface AppCtx {
   readonly state: GameState;

@@ -255,3 +255,26 @@ describe('collections, photos, tricks and activities', () => {
     expect(doActivity(game(), 'box', T0).events[0]).toMatchObject({ reason: 'notOwned' });
   });
 });
+
+describe('consequences', () => {
+  it('an exhausted cat dozes off on its own', () => {
+    const r = tick(withCat(game(), { energy: 12.1 }), T0 + MIN, never);
+    expect(r.state.cat!.asleep).toBe(true);
+    expect(r.events).toContainEqual({ type: 'fellAsleep' });
+  });
+
+  it('a miserable cat refuses games and tricks', async () => {
+    const { canPlay, practiceTrick } = await import('.');
+    const sad = withCat(game(), { hunger: 5, fun: 5, energy: 40, hygiene: 5, social: 5, bladder: 30 });
+    expect(canPlay(sad, T0)).toBe('moody');
+    expect(practiceTrick(sad, 'spin', T0).events[0]).toMatchObject({ reason: 'moody' });
+  });
+
+  it('a joyful cat earns a coin bonus', async () => {
+    const { gameReward } = await import('.');
+    const great = withCat(game(), { hunger: 100, fun: 100, energy: 100, hygiene: 100, social: 100, bladder: 100 });
+    expect(gameReward(great, 'mouseHunt', 20, T0)).toEqual({ coins: 25, bonus: true });
+    const meh = withCat(game(), { hunger: 50, fun: 50, energy: 50, hygiene: 50, social: 50, bladder: 50 });
+    expect(gameReward(meh, 'mouseHunt', 20, T0)).toEqual({ coins: 20, bonus: false });
+  });
+});

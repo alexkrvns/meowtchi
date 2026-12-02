@@ -5,6 +5,8 @@ export function attachLook(host: HTMLElement): () => void {
   let ty = 0;
   let x = 0;
   let y = 0;
+  let wx = 1;
+  let wy = 1;
 
   const onMove = (e: PointerEvent): void => {
     const r = host.getBoundingClientRect();
@@ -26,8 +28,12 @@ export function attachLook(host: HTMLElement): () => void {
     }
     x += (tx - x) * 0.15;
     y += (ty - y) * 0.15;
-    host.style.setProperty('--look-x', x.toFixed(3));
-    host.style.setProperty('--look-y', y.toFixed(3));
+    if (Math.abs(x - wx) > 0.004 || Math.abs(y - wy) > 0.004) {
+      wx = x;
+      wy = y;
+      host.style.setProperty('--look-x', x.toFixed(3));
+      host.style.setProperty('--look-y', y.toFixed(3));
+    }
     raf = requestAnimationFrame(frame);
   };
 

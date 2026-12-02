@@ -1,5 +1,5 @@
 import { sfx } from '../../core/audio';
-import { canPlay, finishGame, gameCoins, type GameId, type GameResult } from '../../game';
+import { canPlay, finishGame, gameReward, type GameId, type GameResult } from '../../game';
 import { t, type Key } from '../../core/i18n';
 import type { AppCtx } from '../home/context';
 import { h, transition } from '../lib/dom';
@@ -95,13 +95,13 @@ export function openGame(id: GameId, ctx: AppCtx, onClose: () => void): void {
 
   function finish(result: GameResult): void {
     const prevBest = ctx.state.best[id];
-    const coins = ctx.state.cat ? gameCoins(ctx.state.cat, id, result.score) : 0;
+    const { coins, bonus } = gameReward(ctx.state, id, result.score, ctx.now());
     ctx.dispatch(finishGame(ctx.state, id, result, ctx.now()));
     const record = result.score > prevBest && prevBest > 0;
     if (record || result.won) confetti();
     sfx.levelUp();
     const title = result.won ? t('game.won') : id === 'fishRain' && hasNoLives() ? t('game.lost') : t('game.over');
-    const again = canPlay(ctx.state) === null;
+    const again = canPlay(ctx.state, ctx.now()) === null;
     overlay.replaceChildren(
       h(
         'div',
@@ -109,6 +109,7 @@ export function openGame(id: GameId, ctx: AppCtx, onClose: () => void): void {
         h('h3', null, title),
         h('div', { class: 'big-score' }, String(Math.floor(result.score))),
         h('p', { class: 'earned', html: `${coinSvg()} ${t('game.earned', { coins })}` }),
+        bonus ? h('p', { class: 'bonus' }, `✨ ${t('game.moodBonus')}`) : null,
         record ? h('p', { class: 'record' }, `🏆 ${t('game.newBest')}`) : null,
         h(
           'div',

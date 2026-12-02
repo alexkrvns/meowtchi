@@ -20,7 +20,12 @@ const transient = (el: HTMLElement, ms: number, outMs = 400): void => {
   }, ms);
 };
 
+let lastToast = { text: '', at: 0 };
+
 export function toast(text: string, ico = '🐾'): void {
+  const now = performance.now();
+  if (text === lastToast.text && now - lastToast.at < 2500) return;
+  lastToast = { text, at: now };
   const list = host();
   const el = h('div', { class: 'toast' }, h('span', { class: 'toast-ico' }, ico), h('span', null, text));
   list.append(el);
