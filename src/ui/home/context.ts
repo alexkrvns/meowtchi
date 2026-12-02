@@ -33,6 +33,7 @@ export interface AppCtx {
   performTrick(trick: TrickId): void;
   catCenter(): { x: number; y: number };
   now(): number;
+  visit(code: string): void;
 }
 
 export interface HomeScene {

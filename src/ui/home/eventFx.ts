@@ -226,6 +226,12 @@ export function createEventFx(ctx: AppCtx, scene: () => HomeScene | null): (even
         sfx.levelUp();
         burst(c.x, c.y - 60, [POTIONS[e.id].emoji, '✨'], 6);
         return toast(t('toast.potion', { potion: tk(`potion.${e.id}`) }), POTIONS[e.id].emoji);
+      case 'guests': {
+        const names = e.names.slice(0, 3).join(', ');
+        sfx.levelUp();
+        burst(c.x, c.y - 60, ['🏠', '💗', '🎁'], 6);
+        return toast(e.gifts ? t('toast.guests', { names, coins: e.gifts * 10 }) : t('toast.guestsNoGift', { names }), '🏠');
+      }
       case 'moodlet':
       case 'denied':
         return;

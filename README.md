@@ -25,6 +25,7 @@
 | **Adventures** | Send the cat to the garden, rooftops, park or forest for 10–120 real minutes. It comes back with a story, coins, treasures and skill XP. The outcome depends on skills, traits and how well it was cared for. |
 | **Neighbors** | Six neighbor cats with their own personalities drop by. Play, groom, share a treat or hiss; trait compatibility decides how it goes. Friends can be invited back. |
 | **Daily goals** | Three fresh goals every day, plus a bonus for finishing all three. |
+| **Visit friends** | Every player gets a friend code and an invite link. Visit a friend's room, pet their cat, leave a gift or a note in their guestbook. When they come back, gifts are credited and their cat is cheered up by the guests. |
 | **Interactions** | A radial menu with chat, boop, yarn ball, brush, treat, belly rub (a gamble), a laser pointer the cat chases, a camera and tricks. Or stroke the cat to pet it, but not too much. |
 | **Free will** | It acts on how it feels: begs at the bowl when hungry, comes over and meows when lonely, grooms when dirty, curls up when tired, sulks in a corner when annoyed and chases its tail when bored. It also walks to the window, sunbeam, cat tree, fishbowl, rug or a delivery box, knocks books off the shelf and gets the zoomies at night. Each arrival feeds a moodlet back into the simulation. |
 | **Clickable room** | Every object has a label and does something. The clock shows the real time; the lamp, fairy lights and disco ball switch on and off. |
@@ -52,7 +53,8 @@ src/
 │   ├── store.ts            state container: dispatch → persist → events / change / denied
 │   ├── storage.ts          localStorage with versioned migrations
 │   ├── i18n.ts             copy, pronouns, cat thoughts
-│   └── audio.ts            WebAudio-synthesized sound effects
+│   ├── audio.ts            WebAudio-synthesized sound effects
+│   └── online.ts           multiplayer API client: friend codes, snapshots, visits, inbox
 ├── game/                   pure simulation, no DOM
 │   ├── types.ts            state shape, events, tuning constants
 │   ├── rules.ts            derived values: mood, moodlets, modifiers, ownership
@@ -78,7 +80,7 @@ src/
 
 **Thin, decoupled UI.** Feature modules (`pie`, `laser`, `objects`, `eventFx`) depend only on a small `AppCtx` interface and a `HomeScene` getter, not on each other. `app.ts` is the only place that wires them together.
 
-**Tests.** 91 unit tests (Vitest) cover the simulation, the store, sky math and i18n.
+**Tests.** 97 unit tests (Vitest) cover the simulation, the store, sky math, i18n and server-side validation.
 
 ## Tech
 
@@ -90,6 +92,26 @@ src/
 - View Transitions, native `<dialog>`, Pointer Events, Web Share with files, Vibration, and a service worker for offline play (installable PWA).
 - Accessibility: keyboard play, ARIA meters and live regions, `prefers-reduced-motion`.
 - CI/CD: GitHub Actions typechecks, tests, builds and deploys to GitHub Pages on every push to `main`.
+
+## Multiplayer server
+
+`server/` is a Cloudflare Worker with a D1 (SQLite) database, running on the free tier.
+
+- `POST /api/players` registers a player and returns a friend code and a secret token. Only a SHA-256 hash of the token is stored.
+- `PUT /api/players/:id/snapshot` publishes the public cat snapshot (look, room, mood, level), validated against an allowlist.
+- `GET /api/rooms/:code` returns a friend's room and guestbook.
+- `POST /api/rooms/:code/visits` records a pet, gift or note, with a per-pair cooldown and a daily cap.
+- `GET /api/players/:id/inbox` returns unseen visits; `POST …/inbox/ack` marks them seen.
+
+CORS only allows the game's origins. Validation is pure and unit-tested.
+
+```bash
+cd server
+npm install
+npx wrangler d1 execute meowtchi --local --file schema.sql
+npm run dev        # http://localhost:8787, used by `npm run dev` in the game
+npm run deploy
+```
 
 ## Run locally
 

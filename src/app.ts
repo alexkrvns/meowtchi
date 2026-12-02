@@ -2,7 +2,8 @@ import { sfx } from './core/audio';
 import { setSex, t } from './core/i18n';
 import { clearState, loadState, saveState } from './core/storage';
 import { Store } from './core/store';
-import { STAT_KEYS, adopt, claimDaily, createInitialState, dayKey, tick, type ActionResult, type GameId, type StatKey } from './game';
+import { account, ackInbox, addFriendCode, fetchInbox, normalizeCode, publish, toSnapshot } from './core/online';
+import { STAT_KEYS, giveGift, receiveVisits, adopt, claimDaily, createInitialState, dayKey, tick, type ActionResult, type GameId, type StatKey } from './game';
 import { transition } from './ui/lib/dom';
 import { confetti, floatUp } from './ui/lib/effects';
 import { toast } from './ui/lib/feedback';
@@ -16,11 +17,14 @@ import { HomeView } from './ui/home/view';
 import { openGame } from './ui/minigames/shell';
 import { adoptScreen } from './ui/screens/adopt';
 import { titleScreen } from './ui/screens/title';
+import { visitScreen } from './ui/screens/visit';
 
 const TICK_MS = 1000;
 const LIVE_SHEET_EVERY = 5;
 const STAT_FX: Record<StatKey, string> = { hunger: '🍗', fun: '⭐', energy: '⚡', hygiene: '💧', social: '💗', bladder: '🚽' };
 const WELCOME_BACK_MIN = 30;
+const PUBLISH_MS = 60_000;
+const INBOX_MS = 90_000;
 const SHORTCUTS: Record<string, SheetKind | 'pie'> = { f: 'food', p: 'play', c: 'care', s: 'shop', m: 'more', i: 'pie' };
 
 export function startApp(root: HTMLElement): void {
@@ -51,6 +55,7 @@ export function startApp(root: HTMLElement): void {
     performTrick: (trick) => view?.actor.perform(trick),
     catCenter: () => view?.catCenter() ?? { x: innerWidth / 2, y: innerHeight / 2 },
     now,
+    visit: (code) => transition(() => goVisit(code)),
   };
 
   const scene = () => view;
@@ -169,6 +174,41 @@ export function startApp(root: HTMLElement): void {
     });
   }
 
+  function goVisit(code: string): void {
+    show(() => {
+      const screen = visitScreen(code, {
+        onBack: () => transition(goHome),
+        canGift: () => {
+          const ok = store.state.coins >= 10;
+          if (!ok) toast(t('denied.noCoins'), '🙀');
+          return ok;
+        },
+        spendGift: () => void store.dispatch(giveGift(store.state, now())),
+        toast,
+      });
+      root.replaceChildren(screen.el);
+      return screen.destroy;
+    });
+  }
+
+  let lastPublished = '';
+  async function syncOnline(): Promise<void> {
+    if (!account() || !store.state.cat) return;
+    const snap = JSON.stringify(toSnapshot(store.state, now()));
+    if (snap !== lastPublished) {
+      lastPublished = snap;
+      await publish(store.state, now()).catch(() => (lastPublished = ''));
+    }
+  }
+
+  async function checkInbox(): Promise<void> {
+    if (!account() || !store.state.cat || !view) return;
+    const visits = await fetchInbox().catch(() => []);
+    if (!visits.length) return;
+    store.dispatch(receiveVisits(store.state, visits, now()));
+    await ackInbox(visits[visits.length - 1].id).catch(() => {});
+  }
+
   function startOver(): void {
     clearState();
     store.replace({ ...createInitialState(now()), coins: Math.max(store.state.coins, 30) });
@@ -201,6 +241,28 @@ export function startApp(root: HTMLElement): void {
       claimToday();
     }
   }, TICK_MS);
+
+  setInterval(() => void syncOnline(), PUBLISH_MS);
+  setInterval(() => void checkInbox(), INBOX_MS);
+
+  const params = new URLSearchParams(location.search);
+  const invite = normalizeCode(params.get('visit') ?? '');
+  if (invite) {
+    addFriendCode(invite);
+    history.replaceState(null, '', location.pathname);
+  }
+  let pendingVisit = invite;
+  store.subscribe(() => {
+    if (pendingVisit && view && store.state.cat) {
+      const code = pendingVisit;
+      pendingVisit = null;
+      setTimeout(() => ctx.visit(code), 600);
+    }
+  });
+  setTimeout(() => {
+    void syncOnline();
+    void checkInbox();
+  }, 4000);
 
   document.title = `Meowtchi · ${t('tagline')}`;
   if (store.state.cat) setSex(store.state.cat.sex);

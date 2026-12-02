@@ -1,0 +1,11 @@
+name = "meowtchi-api"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://alexkrvns.github.io,http://localhost:5173,http://localhost:5199,http://localhost:4173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meowtchi"
+database_id = "66ad0443-411e-4237-88bc-45805b9aa0f6"

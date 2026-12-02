@@ -23,6 +23,7 @@ import {
 import { act, addBond, addMoodlet, addSkill, addXp, diary, findTreasure } from '../mutate';
 import { clamp, moodLevel, moodScore } from '../rules';
 import {
+  GIFT_COINS,
   MIN,
   VISIT_MINUTES,
   type ActionResult,
@@ -217,4 +218,31 @@ export function makeDailyGoals(counters: GameState['counters'], rng: Rng): Daily
     goals.push({ key: def.key, n: def.n, emoji: def.emoji, start: counters[def.key], done: false });
   }
   return goals;
+}
+
+export interface RemoteVisit {
+  guestName: string;
+  action: 'pet' | 'gift' | 'note';
+  message: string | null;
+}
+
+export function receiveVisits(state: GameState, visits: RemoteVisit[], now: number): ActionResult {
+  return act(state, now, (s, events) => {
+    if (!visits.length) return 'clean';
+    const gifts = visits.filter((v) => v.action === 'gift').length;
+    s.coins += gifts * GIFT_COINS;
+    s.cat.social = clamp(s.cat.social + Math.min(30, visits.length * 6));
+    s.cat.fun = clamp(s.cat.fun + Math.min(15, visits.length * 3));
+    addMoodlet(s, events, 'visited', now);
+    const names = [...new Set(visits.map((v) => v.guestName))];
+    for (const v of visits.slice(-5)) diary(s, 'guest', { name: v.guestName, action: v.action, message: v.message ?? '' }, now);
+    events.push({ type: 'guests', count: visits.length, gifts, names });
+  });
+}
+
+export function giveGift(state: GameState, now: number): ActionResult {
+  return act(state, now, (s) => {
+    if (s.coins < GIFT_COINS) return 'noCoins';
+    s.coins -= GIFT_COINS;
+  });
 }

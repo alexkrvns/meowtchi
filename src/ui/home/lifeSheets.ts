@@ -1,4 +1,5 @@
 import { sfx } from '../../core/audio';
+import { ApiError, account, addFriendCode, ensureAccount, fetchRoom, friendCodes, normalizeCode, publish, removeFriendCode, shareLink, type RoomData } from '../../core/online';
 import { t, tk } from '../../core/i18n';
 import {
   ADVENTURES,
@@ -227,11 +228,114 @@ export function adventuresSection(ctx: AppCtx): HTMLElement {
   );
 }
 
+const roomCache = new Map<string, { data?: RoomData; error?: string; at: number }>();
+
+function loadRoom(ctx: AppCtx, code: string): void {
+  const hit = roomCache.get(code);
+  if (hit && Date.now() - hit.at < 60_000) return;
+  roomCache.set(code, { ...hit, at: Date.now() });
+  fetchRoom(code)
+    .then((data) => roomCache.set(code, { data, at: Date.now() }))
+    .catch((err) => roomCache.set(code, { error: err instanceof ApiError && err.status === 404 ? t('online.notFound') : t('online.offline'), at: Date.now() }))
+    .finally(() => ctx.openSheet('friends'));
+}
+
+function onlineSection(ctx: AppCtx): HTMLElement {
+  const name = ctx.state.cat?.name ?? '';
+  const acc = account();
+  if (!acc) {
+    return h(
+      'section',
+      { class: 'card online-card' },
+      h('strong', null, `🌍 ${t('online.title')}`),
+      h('p', { class: 'muted small' }, t('online.connectHint')),
+      h('button', {
+        class: 'btn primary',
+        onclick: async () => {
+          try {
+            await ensureAccount();
+            await publish(ctx.state, ctx.now());
+            sfx.levelUp();
+          } catch {
+            ctx.toast(t('online.offline'), '📡');
+          }
+          ctx.openSheet('friends');
+        },
+      }, t('online.connect')),
+    );
+  }
+  const input = h('input', { class: 'input', placeholder: t('online.placeholder'), maxlength: '9', autocapitalize: 'characters', spellcheck: 'false' });
+  const add = (): void => {
+    const code = normalizeCode(input.value);
+    if (!code) return ctx.toast(t('online.badCode'), '🤔');
+    if (code === acc.code) return ctx.toast(t('visit.yours'), '🏠');
+    addFriendCode(code);
+    sfx.pop();
+    loadRoom(ctx, code);
+    ctx.openSheet('friends');
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') add();
+  });
+  const codes = friendCodes();
+  codes.forEach((c) => loadRoom(ctx, c));
+  return h(
+    'section',
+    { class: 'online' },
+    h(
+      'div',
+      { class: 'card online-card' },
+      h('small', { class: 'kicker' }, t('online.yourCode')),
+      h('span', { class: 'friend-code' }, acc.code),
+      h('p', { class: 'muted small' }, t('online.hint', { name })),
+      h(
+        'div',
+        { class: 'row' },
+        h('button', {
+          class: 'btn soft small',
+          onclick: async () => {
+            await navigator.clipboard?.writeText(shareLink(acc.code)).catch(() => {});
+            ctx.toast(t('online.copied'), '🔗');
+          },
+        }, `🔗 ${t('online.copy')}`),
+        typeof navigator.share === 'function'
+          ? h('button', { class: 'btn soft small', onclick: () => void navigator.share({ title: 'Meowtchi', text: `Come visit ${name}!`, url: shareLink(acc.code) }).catch(() => {}) }, `📤 ${t('online.share')}`)
+          : null,
+      ),
+    ),
+    h('div', { class: 'add-friend' }, input, h('button', { class: 'btn primary small', onclick: add }, t('online.add'))),
+    codes.length
+      ? h(
+          'div',
+          { class: 'friend-list' },
+          ...codes.map((code) => {
+            const entry = roomCache.get(code);
+            const snap = entry?.data?.snapshot;
+            return h(
+              'div',
+              { class: 'card friend' },
+              h('span', { class: 'friend-face', html: snap ? catSvg({ fur: snap.fur as never, eyes: snap.eyes as never, outfit: { head: null, face: null, neck: null } }, 'happy', { className: 'mini' }) : '…' }),
+              h('span', { class: 'friend-text' }, h('strong', null, snap?.name ?? code), h('small', null, snap ? `${t('lvl', { level: snap.level })} · ${code}` : entry?.error ?? '…')),
+              h(
+                'span',
+                { class: 'row tight' },
+                h('button', { class: 'btn small primary', disabled: !snap, onclick: () => { ctx.closeSheet(); ctx.visit(code); } }, t('online.visit')),
+                h('button', { class: 'icon-btn small', title: t('online.remove'), 'aria-label': t('online.remove'), html: icon('close'), onclick: () => { removeFriendCode(code); ctx.openSheet('friends'); } }),
+              ),
+            );
+          }),
+        )
+      : h('p', { class: 'muted small' }, t('online.empty')),
+  );
+}
+
 export function friendsSheet(ctx: AppCtx): HTMLElement {
   const s = ctx.state;
   return h(
     'div',
     null,
+    onlineSection(ctx),
+    h('h4', { class: 'sheet-sub' }, t('friends.neighbors')),
     h('p', { class: 'hint left' }, t('friends.hint')),
     h(
       'div',

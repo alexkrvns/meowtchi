@@ -139,7 +139,8 @@ export type DiaryKind =
   | 'trick'
   | 'aspiration'
   | 'adventure'
-  | 'friend';
+  | 'friend'
+  | 'guest';
 
 export interface DiaryEntry {
   at: number;
@@ -256,7 +257,8 @@ export type GameEvent =
   | { type: 'dailyGoal'; index: number }
   | { type: 'dailyAll' }
   | { type: 'reward'; id: RewardTraitId }
-  | { type: 'potion'; id: PotionId };
+  | { type: 'potion'; id: PotionId }
+  | { type: 'guests'; count: number; gifts: number; names: string[] };
 
 export interface ActionResult {
   state: GameState;
@@ -291,6 +293,7 @@ export const VISIT_CHANCE_PER_MIN = 0.02;
 export const VISIT_MINUTES = 6;
 export const JOY_POINTS_PER_MIN = 1;
 export const WISH_POINTS = 50;
+export const GIFT_COINS = 10;
 export const LITTER_FULL = 5;
 export const MAX_WISHES = 3;
 export const DIARY_LIMIT = 80;

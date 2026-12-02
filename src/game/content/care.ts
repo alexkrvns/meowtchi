@@ -78,6 +78,7 @@ export const MOODLETS = {
   friendVisit: { emoji: '🐱', value: 10, minutes: 60 },
   rejected: { emoji: '🙍', value: -8, minutes: 20 },
   potionRush: { emoji: '🌈', value: 40, minutes: 60 },
+  visited: { emoji: '🏠', value: 10, minutes: 90 },
   starving: { emoji: '🍽️', value: -20 },
   exhausted: { emoji: '🥱', value: -15 },
   filthy: { emoji: '🤢', value: -15 },

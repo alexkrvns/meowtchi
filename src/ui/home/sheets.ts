@@ -362,6 +362,7 @@ export function diaryText(e: DiaryEntry): string {
     params.outcome = tk(`outcome.${d.outcome}`);
   }
   if (e.kind === 'aspiration') params.aspiration = tk(`asp.${d.id}`);
+  if (e.kind === 'guest' && d.message) return `${d.name}: “${d.message}”`;
   if (e.kind === 'friend') {
     params.friend = NEIGHBORS[d.id as NeighborId]?.name ?? String(d.id);
     params.tier = tk(`friend.${d.tier}`) + 's';
@@ -389,6 +390,7 @@ const DIARY_ICON: Record<DiaryEntry['kind'], string> = {
   adventure: '🧭',
   aspiration: '🌟',
   friend: '🐱',
+  guest: '🏠',
 };
 
 function diarySheet(state: GameState): HTMLElement {

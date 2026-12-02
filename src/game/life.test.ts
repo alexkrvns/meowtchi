@@ -9,7 +9,9 @@ import {
   dailyProgress,
   feed,
   goalProgress,
+  giveGift,
   inviteFriend,
+  receiveVisits,
   modsOf,
   pet,
   socialize,
@@ -151,5 +153,25 @@ describe('daily goals', () => {
     const r = feed(s, 'kibble', T0);
     expect(dailyProgress(r.state, 0)).toBe(3);
     expect(r.events).toContainEqual({ type: 'dailyGoal', index: 0 });
+  });
+});
+
+describe('online visits', () => {
+  it('guests cheer the cat up and gifts pay coins', () => {
+    const s = withCat(game(), { social: 20 });
+    const r = receiveVisits(s, [
+      { guestName: 'Alex', action: 'gift', message: null },
+      { guestName: 'Alex', action: 'note', message: 'hi!' },
+      { guestName: 'Sam', action: 'pet', message: null },
+    ], T0);
+    expect(r.events).toContainEqual({ type: 'guests', count: 3, gifts: 1, names: ['Alex', 'Sam'] });
+    expect(r.state.coins).toBe(s.coins + 10);
+    expect(r.state.cat!.social).toBe(38);
+    expect(r.state.diary.filter((d) => d.kind === 'guest')).toHaveLength(3);
+  });
+
+  it('giving a gift costs coins', () => {
+    expect(giveGift({ ...game(), coins: 5 }, T0).events[0]).toMatchObject({ reason: 'noCoins' });
+    expect(giveGift(game(), T0).state.coins).toBe(20);
   });
 });
