@@ -268,8 +268,10 @@ function onlineSection(ctx: AppCtx): HTMLElement {
   const add = (): void => {
     const code = normalizeCode(input.value);
     if (!code) return ctx.toast(t('online.badCode'), '🤔');
-    if (code === acc.code) return ctx.toast(t('visit.yours'), '🏠');
-    addFriendCode(code);
+    if (!addFriendCode(code)) {
+      input.value = '';
+      return ctx.toast(t('online.ownLink'), '🏠');
+    }
     sfx.pop();
     loadRoom(ctx, code);
     ctx.openSheet('friends');

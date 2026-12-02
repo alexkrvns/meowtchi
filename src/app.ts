@@ -2,7 +2,7 @@ import { sfx } from './core/audio';
 import { setSex, t } from './core/i18n';
 import { clearState, loadState, saveState } from './core/storage';
 import { Store } from './core/store';
-import { account, ackInbox, addFriendCode, fetchInbox, normalizeCode, publish, toSnapshot } from './core/online';
+import { account, ackInbox, addFriendCode, fetchInbox, friendCodes, isOwnCode, normalizeCode, publish, toSnapshot } from './core/online';
 import { STAT_KEYS, giveGift, receiveVisits, adopt, claimDaily, createInitialState, dayKey, tick, type ActionResult, type GameId, type StatKey } from './game';
 import { transition } from './ui/lib/dom';
 import { confetti, floatUp } from './ui/lib/effects';
@@ -55,7 +55,10 @@ export function startApp(root: HTMLElement): void {
     performTrick: (trick) => view?.actor.perform(trick),
     catCenter: () => view?.catCenter() ?? { x: innerWidth / 2, y: innerHeight / 2 },
     now,
-    visit: (code) => transition(() => goVisit(code)),
+    visit: (code) => {
+      if (isOwnCode(code)) return toast(t('online.ownLink'), '🏠');
+      transition(() => goVisit(code));
+    },
   };
 
   const scene = () => view;
@@ -247,11 +250,14 @@ export function startApp(root: HTMLElement): void {
 
   const params = new URLSearchParams(location.search);
   const invite = normalizeCode(params.get('visit') ?? '');
+  const ownInvite = !!invite && isOwnCode(invite);
   if (invite) {
-    addFriendCode(invite);
     history.replaceState(null, '', location.pathname);
+    if (ownInvite) setTimeout(() => toast(t('online.ownLink'), '🏠'), 1200);
+    else addFriendCode(invite);
   }
-  let pendingVisit = invite;
+  friendCodes();
+  let pendingVisit = ownInvite ? null : invite;
   store.subscribe(() => {
     if (pendingVisit && view && store.state.cat) {
       const code = pendingVisit;

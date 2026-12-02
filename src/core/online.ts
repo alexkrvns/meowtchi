@@ -63,11 +63,24 @@ const read = <T>(key: string, fallback: T): T => {
 };
 
 export const account = (): Account | null => read<Account | null>(KEY, null);
-export const friendCodes = (): string[] => read<string[]>(FRIENDS_KEY, []);
 
-export function addFriendCode(code: string): void {
+export const sanitizeFriendCodes = (list: readonly string[], own: string | null): string[] =>
+  [...new Set(list)].filter((code) => code !== own).slice(-30);
+
+export const isOwnCode = (code: string): boolean => account()?.code === code;
+
+export function friendCodes(): string[] {
+  const stored = read<string[]>(FRIENDS_KEY, []);
+  const clean = sanitizeFriendCodes(stored, account()?.code ?? null);
+  if (clean.length !== stored.length) localStorage.setItem(FRIENDS_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+export function addFriendCode(code: string): boolean {
+  if (isOwnCode(code)) return false;
   const list = friendCodes();
-  if (!list.includes(code)) localStorage.setItem(FRIENDS_KEY, JSON.stringify([...list, code].slice(-30)));
+  if (!list.includes(code)) localStorage.setItem(FRIENDS_KEY, JSON.stringify(sanitizeFriendCodes([...list, code], account()?.code ?? null)));
+  return true;
 }
 
 export function removeFriendCode(code: string): void {

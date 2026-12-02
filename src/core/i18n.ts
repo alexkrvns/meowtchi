@@ -640,6 +640,7 @@ const en = {
   'online.add': 'Add',
   'online.placeholder': 'Friend code, e.g. MEOW-4K2P',
   'online.badCode': 'That doesn’t look like a friend code',
+  'online.ownLink': 'That’s your own code! Send it to a friend so they can visit you',
   'online.visit': 'Visit',
   'online.remove': 'Remove',
   'online.connect': 'Go online',
