@@ -68,7 +68,7 @@
 
 .room[data-wallpaper='cozy'] .wall,
 .wall-swatch[data-wallpaper='cozy'] {
-  background: radial-gradient(#f7c7a3 2.6px, transparent 3.2px) 0 0 / 30px 30px, #ffe3cf;
+  background: radial-gradient(#f9d4b6 2px, transparent 2.6px) 0 0 / 34px 34px, #ffe6d3;
 }
 
 .room[data-wallpaper='mint'] .wall,
@@ -246,10 +246,10 @@
 
 .sill {
   position: absolute;
-  left: -12%;
-  right: -12%;
-  bottom: calc(-1.4cqh - 3px - 2.8cqh);
-  height: 2.8cqh;
+  left: calc(-1.4cqh - 4%);
+  right: calc(-1.4cqh - 4%);
+  bottom: calc(-1.4cqh - 3px - 2.6cqh);
+  height: 2.6cqh;
   border: 3px solid var(--line);
   border-radius: 6px;
   background: #fffaf2;
@@ -258,13 +258,14 @@
 
 .rod {
   position: absolute;
-  left: -30%;
-  right: -30%;
+  left: calc(-1.4cqh - 11%);
+  right: calc(-1.4cqh - 11%);
   top: calc(-1.4cqh - 3cqh);
-  height: 1.4cqh;
+  height: 1.3cqh;
   border-radius: 99px;
-  background: #8b5e34;
+  background: linear-gradient(#a4744a, #7a5230);
   border: 2px solid var(--line);
+  z-index: 2;
 }
 
 .rod::before,
@@ -290,12 +291,16 @@
 
 .curtain {
   position: absolute;
-  top: calc(-1.4cqh - 2.4cqh);
-  height: calc(100% + 9cqh);
-  width: 30%;
+  top: calc(-1.4cqh - 2.6cqh);
+  height: calc(100% + 8cqh);
+  width: 24%;
   z-index: 1;
-  filter: drop-shadow(0 1cqh 1cqh rgb(80 40 20 / 0.18));
+  filter: drop-shadow(0 0.8cqh 0.8cqh rgb(80 40 20 / 0.2));
   transition: transform 0.6s var(--spring);
+}
+
+.curtain.right svg {
+  transform: scaleX(-1);
 }
 
 .curtain svg {
@@ -304,22 +309,21 @@
 }
 
 .curtain.left {
-  left: -27%;
+  left: calc(-1.4cqh - 7%);
   transform-origin: top left;
 }
 
 .curtain.right {
-  right: -27%;
-  transform: scaleX(-1);
+  right: calc(-1.4cqh - 7%);
   transform-origin: top right;
 }
 
 .window-frame:hover .curtain.left {
-  transform: scaleX(0.85);
+  transform: scaleX(0.88);
 }
 
 .window-frame:hover .curtain.right {
-  transform: scaleX(-0.85);
+  transform: scaleX(0.88);
 }
 
 .cactus {
@@ -491,22 +495,10 @@
   height: 100%;
 }
 
-.shelf {
-  position: absolute;
-  right: calc(3% + 30cqh);
-  top: 44cqh;
-  width: 28cqh;
-  height: 2.6cqh;
-  border: 3px solid var(--line);
-  border-radius: 6px;
-  background: #c08552;
-  box-shadow: 0 1.4cqh 1.6cqh rgb(80 40 20 / 0.18);
-}
-
 .shelf-items {
   position: absolute;
-  bottom: 100%;
-  left: 1.6cqh;
+  bottom: calc(100% - 0.4cqh);
+  left: 2cqh;
   width: 10cqh;
   height: 7.5cqh;
 }
@@ -546,12 +538,159 @@
   animation: book-fall 1.6s cubic-bezier(0.5, 0, 0.75, 0) forwards;
 }
 
-.shelf .furn-fishbowl {
+.wall-light {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 70% at 26% 34%, rgb(255 248 230 / calc(0.55 - var(--night) * 0.5)), transparent 70%),
+    linear-gradient(90deg, rgb(80 40 30 / 0.08), transparent 18%, transparent 82%, rgb(80 40 30 / 0.1));
+  pointer-events: none;
+}
+
+.wainscot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--floor) + 3cqh - 17cqh);
+  height: 17cqh;
+  display: flex;
+  gap: 2.4cqh;
+  padding: 2.6cqh 2.4cqh 3.4cqh;
+  border-top: 3px solid var(--line);
+  background: linear-gradient(#f6e3d0, #efd6bf);
+  box-shadow: inset 0 1cqh 0 -0.5cqh #fff7ec;
+}
+
+.wpanel {
+  flex: 1;
+  border-radius: 4px;
+  border: 2px solid rgb(75 58 54 / 0.22);
+  box-shadow: inset 0 0 0 0.6cqh rgb(255 255 255 / 0.35), 1px 1px 0 rgb(255 255 255 / 0.6);
+}
+
+.art {
+  position: absolute;
+  border: 3px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  padding: 0.5cqh;
+  box-shadow: 0 0 0 0.6cqh #f3e6d4, 0 0 0 calc(0.6cqh + 3px) var(--line), 0 1.6cqh 1.6cqh rgb(80 40 20 / 0.18);
+}
+
+.art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.art-a {
+  right: calc(5% + 52cqh);
+  top: 30cqh;
+  height: 8cqh;
+  aspect-ratio: 100 / 70;
+  rotate: -2deg;
+}
+
+.art-b {
+  right: calc(5% + 21cqh);
+  top: 13cqh;
+  height: 11cqh;
+  aspect-ratio: 70 / 90;
+  rotate: 3deg;
+}
+
+.sideboard {
+  position: absolute;
+  right: calc(3% + 30cqh);
+  bottom: calc(100cqh - var(--floor) - 8cqh);
+  width: 30cqh;
+  height: 12cqh;
+  pointer-events: none;
+}
+
+.sb-top {
+  position: absolute;
+  left: -1cqh;
+  right: -1cqh;
+  top: 0;
+  height: 1.8cqh;
+  border: 3px solid var(--line);
+  border-radius: 6px;
+  background: #b97a4a;
+}
+
+.sb-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1.6cqh;
+  bottom: 1.6cqh;
+  display: flex;
+  gap: 1cqh;
+  padding: 1cqh;
+  border: 3px solid var(--line);
+  border-top: 0;
+  background: linear-gradient(#d39a68, #c58756);
+}
+
+.sb-door {
+  flex: 1;
+  position: relative;
+  border: 2px solid rgb(75 58 54 / 0.5);
+  border-radius: 3px;
+  background: linear-gradient(#dcaa7a, #cf9665);
+}
+
+.sb-door::after {
+  content: '';
+  position: absolute;
+  top: 45%;
+  width: 0.9cqh;
+  height: 0.9cqh;
+  border-radius: 50%;
+  background: #f4d58d;
+  border: 1.5px solid var(--line);
+}
+
+.sb-door:first-child::after {
+  right: 0.8cqh;
+}
+
+.sb-door:last-child::after {
+  left: 0.8cqh;
+}
+
+.sb-legs {
+  position: absolute;
+  left: 1.4cqh;
+  right: 1.4cqh;
+  bottom: 0;
+  height: 1.8cqh;
+  background:
+    linear-gradient(var(--line), var(--line)) left / 1.2cqh 100% no-repeat,
+    linear-gradient(var(--line), var(--line)) right / 1.2cqh 100% no-repeat;
+}
+
+.sideboard .furn-fishbowl {
   position: absolute;
   right: 2cqh;
-  bottom: 100%;
-  height: 13cqh;
+  bottom: calc(100% - 0.4cqh);
+  height: 11cqh;
   aspect-ratio: 1;
+  pointer-events: auto;
+}
+
+.grounded::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: -1.2cqh;
+  height: 2.6cqh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(60 30 10 / 0.32), transparent);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .baseboard {
@@ -571,9 +710,33 @@
   top: var(--floor);
   bottom: 0;
   border-top: 3px solid var(--line);
+  overflow: hidden;
+  perspective: 30cqh;
+  perspective-origin: 50% 0;
+  background: #c99460;
+}
+
+.floor::before {
+  content: '';
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  top: 0;
+  height: 260%;
+  transform-origin: 50% 0;
+  transform: rotateX(68deg);
   background:
-    linear-gradient(180deg, rgb(60 30 10 / 0.24), transparent 30%, rgb(255 255 255 / 0.06) 70%, rgb(60 30 10 / 0.1)),
-    repeating-linear-gradient(90deg, #dcab79 0 9cqh, #c99665 9cqh calc(9cqh + 2px), #d4a272 calc(9cqh + 2px) 18cqh, #c49162 18cqh calc(18cqh + 2px));
+    repeating-linear-gradient(0deg, transparent 0 calc(24cqh - 3px), rgb(90 50 20 / 0.35) calc(24cqh - 3px) 24cqh),
+    repeating-linear-gradient(90deg, #dcab79 0 9cqh, #b98252 9cqh calc(9cqh + 3px), #d6a271 calc(9cqh + 3px) 18cqh, #b98252 18cqh calc(18cqh + 3px), #e0b282 calc(18cqh + 3px) 27cqh, #b98252 27cqh calc(27cqh + 3px));
+}
+
+.floor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 90% at 30% 0%, rgb(255 236 200 / calc(0.35 - var(--night) * 0.3)), transparent 70%),
+    linear-gradient(180deg, rgb(60 30 10 / 0.28), transparent 35%, rgb(60 30 10 / 0.12));
 }
 
 .sunbeam {
@@ -882,47 +1045,57 @@
   }
 
   .portrait {
-    right: 5%;
-    top: 34cqh;
-    height: 11cqh;
+    right: 4%;
+    top: 20cqh;
+    height: 10cqh;
   }
 
-  .shelf {
-    right: calc(4% + 14cqh);
-    top: 47cqh;
-    width: 18cqh;
-    height: 2.2cqh;
+  .sideboard {
+    right: auto;
+    left: 40%;
+    width: 22cqh;
+    height: 9cqh;
   }
 
-  .shelf .furn-fishbowl {
+  .sideboard .furn-fishbowl {
     right: 1cqh;
     height: 8cqh;
   }
 
   .shelf-items {
-    left: 0.6cqh;
-    transform: scale(0.7);
+    left: 1cqh;
+    transform: scale(0.75);
     transform-origin: bottom left;
   }
 
+  .art {
+    display: none;
+  }
+
+  .wpanel:nth-child(n + 7) {
+    display: none;
+  }
+
   .furn-tree {
-    right: -1%;
+    left: -1%;
+    right: auto;
     bottom: 4cqh;
-    height: 40cqh;
+    height: 38cqh;
   }
 
   .furn-lamp {
-    left: 0;
+    left: auto;
+    right: 1%;
     height: 30cqh;
   }
 
   .furn-plant {
-    left: calc(4% + 10cqh);
-    height: 13cqh;
+    left: 24%;
+    height: 12cqh;
   }
 
   .furn-bed {
-    right: calc(2% + 18cqh);
+    right: 3%;
     height: 10cqh;
   }
 

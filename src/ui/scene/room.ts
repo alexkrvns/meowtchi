@@ -176,11 +176,21 @@ export function createRoom(onObject: (act: RoomObject, e: MouseEvent) => void): 
   const lights = clickable(h('div', { class: 'lights', html: '<svg viewBox="0 0 400 20" preserveAspectRatio="none"><path d="M0,2 Q50,24 100,2 Q150,24 200,2 Q250,24 300,2 Q350,24 400,2" fill="none" stroke="#4B3A36" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>' }, ...bulbs), 'lights', t('obj.lights'));
   const portrait = clickable(h('div', { class: 'portrait' }), 'portrait', t('obj.portrait'));
   const shelfItems = clickable(h('div', { class: 'shelf-items' }, h('i', { class: 'book b1' }), h('i', { class: 'book b2' }), h('i', { class: 'book b3' })), 'shelf', t('obj.shelf'));
-  const shelf = h('div', { class: 'shelf' }, shelfItems);
+  const shelf = h(
+    'div',
+    { class: 'sideboard grounded' },
+    h('div', { class: 'sb-top' }),
+    h('div', { class: 'sb-body' }, h('i', { class: 'sb-door' }), h('i', { class: 'sb-door' })),
+    h('div', { class: 'sb-legs' }),
+    shelfItems,
+  );
+  const ART_LANDSCAPE = `<svg viewBox="0 0 100 70"><rect width="100" height="70" fill="#FCE6CC"/><circle cx="74" cy="20" r="9" fill="#FFB86B"/><path d="M0,70 L0,46 Q22,26 44,44 Q60,30 80,42 Q92,36 100,40 L100,70 Z" fill="#8FCB9B"/><path d="M0,70 L0,56 Q30,44 58,58 Q80,50 100,56 L100,70 Z" fill="#5FAF6E"/></svg>`;
+  const ART_FISH = `<svg viewBox="0 0 70 90"><rect width="70" height="90" fill="#DCEFFE"/><path d="M14,46 Q34,24 54,46 Q34,66 14,46 Z" fill="#FF9F1C" stroke="#4B3A36" stroke-width="2.5"/><path d="M54,46 L66,36 L66,56 Z" fill="#FF9F1C" stroke="#4B3A36" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="43" r="2.6" fill="#4B3A36"/><circle cx="20" cy="22" r="3" fill="none" stroke="#7CC6FE" stroke-width="2"/><circle cx="28" cy="14" r="2" fill="none" stroke="#7CC6FE" stroke-width="2"/></svg>`;
+  const gallery = [h('div', { class: 'art art-a', html: ART_LANDSCAPE }), h('div', { class: 'art art-b', html: ART_FISH })];
   const furniture = h('div', { class: 'furniture' });
   const actorLayer = h('div', { class: 'actors' });
-  const bowl = clickable(h('div', { class: 'prop prop-bowl', html: PROPS.bowl }), 'bowl', t('obj.bowl'));
-  const litter = clickable(h('div', { class: 'prop prop-litter', html: PROPS.litter }), 'litter', t('obj.litter'));
+  const bowl = clickable(h('div', { class: 'prop prop-bowl grounded', html: PROPS.bowl }), 'bowl', t('obj.bowl'));
+  const litter = clickable(h('div', { class: 'prop prop-litter grounded', html: PROPS.litter }), 'litter', t('obj.litter'));
   const puddle = clickable(h('div', { class: 'prop prop-puddle', html: PROPS.puddle }), 'litter', t('obj.litter'));
   const boxBack = h('div', { class: 'prop prop-box', html: PROPS.boxBack });
   const boxFront = clickable(h('div', { class: 'prop prop-box', html: PROPS.boxFront }), 'box', t('obj.box'));
@@ -195,16 +205,17 @@ export function createRoom(onObject: (act: RoomObject, e: MouseEvent) => void): 
       { class: 'layer layer-wall' },
       h('div', { class: 'wall' }),
       h('div', { class: 'molding' }),
-      h('div', { class: 'wainscot' }),
+      h('div', { class: 'wall-light' }),
+      h('div', { class: 'wainscot' }, ...Array.from({ length: 12 }, () => h('i', { class: 'wpanel' }))),
       lights,
       windowFrame,
       portrait,
       clock,
-      shelf,
+      ...gallery,
       h('div', { class: 'baseboard' }),
     ),
     h('div', { class: 'layer layer-floor' }, h('div', { class: 'floor' }), sunbeam, h('div', { class: 'moonbeam' })),
-    h('div', { class: 'layer layer-props' }, furniture, litter, puddle, boxBack, bowl),
+    h('div', { class: 'layer layer-props' }, shelf, furniture, litter, puddle, boxBack, bowl),
     actorLayer,
     h('div', { class: 'layer layer-front' }, boxFront),
     laserDot,
@@ -302,7 +313,7 @@ export function createRoom(onObject: (act: RoomObject, e: MouseEvent) => void): 
           return a && { ...a, x: a.x - 6, lift: floorBack() };
         }
         case 'fishbowl': {
-          const a = rel(q('.shelf .furn-fishbowl'), 0, 0.8);
+          const a = rel(q('.sideboard .furn-fishbowl'), 0, 0.8);
           return a && { ...a, lift: floorBack() };
         }
         case 'shelf': {
@@ -343,7 +354,7 @@ export function createRoom(onObject: (act: RoomObject, e: MouseEvent) => void): 
       if (key !== furnitureKey) {
         furnitureKey = key;
         const make = (id: ItemId): HTMLElement => {
-          const node = h('div', { class: `furn furn-${id}`, html: FURNITURE_SVG[id] ?? '' });
+          const node = h('div', { class: `furn furn-${id} ${id === 'disco' || id === 'fishbowl' || id === 'rug' ? '' : 'grounded'}`, html: FURNITURE_SVG[id] ?? '' });
           clickable(node, id as RoomObject, hasKey(`obj.${id}`) ? tk(`obj.${id}`) : tk(`item.${id}`));
           return node;
         };
